@@ -1,0 +1,18 @@
+# Sanal ortam ve Python önbelleği
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Gizli ayarlar
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Yerel model, veri ve raporlar
+models/
+data/
+reports/
+
+
