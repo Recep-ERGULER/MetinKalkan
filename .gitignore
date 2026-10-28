@@ -1,18 +1,56 @@
-# Sanal ortam ve Python önbelleği
+# Python sanal ortamları
 .venv/
 venv/
+env/
+ENV/
+
+# Python önbelleği ve derlenmiş dosyalar
 __pycache__/
 *.py[cod]
+*$py.class
 
-# Gizli ayarlar
+# Test, kod analizi ve kapsam raporları
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Python paketleme çıktıları
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Yerel ortam değişkenleri ve gizli ayarlar
+# Paylaşılabilir örnek yapılandırma dosyası depoda tutulabilir.
 .env
 .env.*
 !.env.example
 .streamlit/secrets.toml
 
-# Yerel model, veri ve raporlar
-models/
-data/
-reports/
+# Yerel model ağırlıkları, veri setleri ve üretilen raporlar
+# Bu klasörler kurulum ve değerlendirme sırasında yerel olarak kullanılır.
+/models/
+/data/
+/reports/
 
+# Günlükler ve geçici dosyalar
+*.log
+*.tmp
+*.temp
 
+# Editörlerin geçici dosyaları
+*.swp
+*.swo
+*~
+
+# İşletim sistemi dosyaları
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini

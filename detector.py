@@ -13,7 +13,11 @@ LABELS = {
     "IBAN": "IBAN",
 }
 
+# Özel bilgi yalnızca kullanıcı seçimiyle eklenir; otomatik sınıf değildir.
+MASK_LABELS = {**LABELS, "CUSTOM": "ÖZEL BİLGİ"}
+
 PRIORITY = {
+    "CUSTOM": 0,
     "EMAIL": 5,
     "IBAN": 4,
     "TC": 3,
@@ -21,7 +25,35 @@ PRIORITY = {
     "PERSON": 1,
 }
 
+# Kesme işaretinden sonraki her sözcük ek değildir (örn. O'Connor).
+PERSON_SUFFIXES = frozenset({
+    "ın", "in", "un", "ün", "nın", "nin", "nun", "nün",
+    "a", "e", "ya", "ye", "ı", "i", "u", "ü",
+    "yı", "yi", "yu", "yü", "nı", "ni", "nu", "nü",
+    "da", "de", "ta", "te", "dan", "den", "tan", "ten",
+    "la", "le", "yla", "yle",
+    "dır", "dir", "dur", "dür", "tır", "tir", "tur", "tür",
+})
 
+APOSTROPHES = "'’ʼ＇"
+PERSON_LETTER = rf"[^\W\d_{APOSTROPHES}]"
+PERSON_WORD = rf"{PERSON_LETTER}+(?:[{APOSTROPHES}]{PERSON_LETTER}+)*"
+PERSON_ENDING = re.compile(
+    rf"[{APOSTROPHES}](?P<ending>[A-Za-zÇĞİÖŞÜçğıöşü]+)$"
+)
+
+
+def strip_person_suffix(value):
+    """Yalnızca son apostroftaki Türkçe eki ayırır; adın içini korur."""
+    suffix = PERSON_ENDING.search(value)
+    if suffix and suffix["ending"].translate(
+        str.maketrans({"I": "ı", "İ": "i"})
+    ).lower() in PERSON_SUFFIXES:
+        return value[:suffix.start()]
+    return value
+
+
+# Konumlar özgün metinde [start, end) aralığıdır; bitiş karakteri kapsama dahil değildir.
 @dataclass(frozen=True)
 class Entity:
     start: int
@@ -35,6 +67,7 @@ class Entity:
 def normalized(text):
     """Arama metnini normalize eder; orijinal konumları korur."""
     chars = []
+    # Normalizasyonda genişleyen karakterler de özgün karakterin konumuna bağlanır.
     positions = []
 
     for i, char in enumerate(text):
@@ -57,6 +90,41 @@ def normalized(text):
 
 def digits(value):
     return "".join(c for c in value if c in "0123456789")
+
+
+def complete_number_end(value, digit_count):
+    """Tam adayın sonunu bul; bitişik uzun sayıların içinden parça alma."""
+    count = 0
+    for index, char in enumerate(value):
+        if char in "0123456789":
+            count += 1
+            if count == digit_count:
+                end = index + 1
+                if end == len(value) or value[end] in " \t":
+                    return end
+                return None
+    return None
+
+
+def incomplete_number_end(value, after, expected_digits, validator):
+    """Eksik adaydan sonra açık yıl/tutar bağlamıyla yazılan sayıyı ayırır."""
+    if validator(value):
+        return None
+    tail = re.search(r"[ \t]+(?P<number>[0-9]{3,})$", value)
+    if not tail:
+        return None
+    prefix = value[:tail.start()]
+    if not 2 <= len(digits(prefix)) < expected_digits:
+        return None
+    year = (
+        re.fullmatch(r"(?:19|20)[0-9]{2}", tail['number'])
+        and re.match(r"^[ \t]+yıl(?:ı|ında|ına|ından|ları|larında)?\b", after, re.I)
+    )
+    amount = (
+        len(digits(value)) != expected_digits
+        and re.match(r"^[ \t]*(?:(?:TL|lira|EUR|USD)\b|₺)", after, re.I)
+    )
+    return tail.start() if year or amount else None
 
 
 def valid_tc(value):
@@ -130,7 +198,7 @@ PHONE_PRE = re.compile(
     r"|tel"
     r"|cep(?:\s+telefon(?:um|unuz|u)?)?"
     r"|gsm|whatsapp|irtibat|iletişim)"
-    r"(?:\s*(?:numara(?:m|nız|sı)|no(?:su)?))?"
+    r"(?:\s*(?:numara(?:m|nız|sı)(?:ın|in)?|no(?:su)?))?"
     r"(?:\s+alanında)?"
     r"\s*(?:ise\s+)?"
     r"[:=/\-]?\s*$",
@@ -149,7 +217,7 @@ PHONE_POST = re.compile(
 
 TC_PRE = re.compile(
     r"\b(?:t\.?\s*c\.?\s*(?:kimlik)?|tckn|kimlik)"
-    r"(?:\s*(?:numara(?:mız|nız|sı|m)?|no(?:su)?))?"
+    r"(?:\s*(?:numara(?:mız|nız|sı|m)?(?:ın|in)?|no(?:su)?))?"
     r"(?:\s+(?:"
     r"alanında|alaninda|"
     r"hanesinde|"
@@ -231,6 +299,26 @@ def phone_shape(raw):
     candidate = len(local) in (9, 10, 11)
 
     return exact, candidate
+
+
+INCOMPLETE_PHONE_START = re.compile(
+    r"^(?:0[2-5][0-9]{2}|[2-5][0-9]{2}|\+90|0090|90)(?![0-9])"
+)
+
+
+def incomplete_phone_prefix(raw):
+    """Açık bağlamdaki eksik telefonu sonraki sayı grubundan ayırır."""
+    for gap in reversed(list(re.finditer(r"[ \t]+", raw))):
+        if gap.start() > 40:
+            continue
+        prefix = raw[:gap.start()].translate(OCR_MAP)
+        if not INCOMPLETE_PHONE_START.match(prefix):
+            continue
+        exact, candidate = phone_shape(prefix)
+        if candidate and not exact:
+            return gap.start()
+    return None
+
 
 NUMBER_WORD = (
     r"(?:sıfır|sifir|bir|iki|üç|uc|dört|dort|beş|bes|altı|alti|"
@@ -361,9 +449,15 @@ def detect_rules(text, protective=True):
 
     # 2. IBAN adayları.
     for match in IBAN.finditer(clean):
-        before, after = context(match.start(), match.end())
-        count = len(digits(match.group()))
-        ok = valid_iban(match.group())
+        # TR sonrasındaki 24 rakamdan sonra gelen ayrı sayıyı koru.
+        _, after = context(match.start(), match.end())
+        cutoff = incomplete_number_end(match.group(), after, 24, valid_iban)
+        cutoff = cutoff or complete_number_end(match.group(), 24)
+        end = match.start() + cutoff if cutoff else match.end()
+        candidate = clean[match.start():end]
+        before, after = context(match.start(), end)
+        count = len(digits(candidate))
+        ok = valid_iban(candidate)
         plausible = 23 <= count <= 25
         explicit_candidate = bool(
             IBAN_PRE.search(before)
@@ -379,14 +473,14 @@ def detect_rules(text, protective=True):
         ):
             add(
                 match.start(),
-                match.end(),
+                end,
                 "IBAN",
                 "Kontrol basamakları uygun"
                 if ok else "Şüpheli TR IBAN adayı",
             )
-            reserved.append(match.span())
+            reserved.append((match.start(), end))
 
-                # Telefon bağlamında yazıyla belirtilen numaralar.
+    # Telefon bağlamında yazıyla belirtilen numaralar.
     for match in WRITTEN_NUMBERS.finditer(clean):
         start, end = match.span()
 
@@ -433,61 +527,121 @@ def detect_rules(text, protective=True):
 
         reserved.append((start, end))
 
-    # 3. Harf-rakam karışıklığı: yalnızca telefon bağlamında.
+    # 3. Harf-rakam karışıklığı: telefon biçimi ve bağlamı birlikte değerlendir.
     for match in OCR_NUMBER.finditer(clean):
         raw = match.group()
-
         if not any(c in "OoIıl" for c in raw):
             continue
-
-        if sum(c.isdigit() for c in raw) < 3:
-            continue
-
-        if any(
-            match.start() < b and match.end() > a
-            for a, b in reserved
-        ):
-            continue
-
-        before, after = context(match.start(), match.end())
         corrected = raw.translate(OCR_MAP)
-        exact, candidate = phone_shape(corrected)
-        # Telefon veya kod etiketinden sonra açılmış tırnakları ayır.
-        nearby = before.rstrip(" \t\"“”‘’")
-
-        phone_context = bool(
-            PHONE_PRE.search(nearby)
-            or PHONE_POST.search(after)
-        )
-
-        code_context = bool(
-            NON_PII_PRE.search(nearby)
-            or re.search(
-                r"\bkod(?:u|um)?\s*[:=/\-]?\s*$",
-                nearby,
-                re.I,
+        complete = list(COMPLETE_PHONE.finditer(corrected))
+        if complete:
+            spans = [
+                (match.start() + piece.start(), match.start() + piece.end())
+                for piece in complete
+            ]
+        else:
+            before, _ = context(match.start(), match.end())
+            cutoff = (
+                incomplete_phone_prefix(raw)
+                if PHONE_PRE.search(before) else None
             )
-        )
-
-        # Bağlam yoksa tam uzunluk ve telefon öneki gerekli.
-        strong_shape = (
-            exact
-            and corrected.startswith(("0", "+90", "90"))
-        )
-
-        should_mask = phone_context or (
-            strong_shape and not code_context
-        )
-
-        if should_mask:
-            add(
-                match.start(),
-                match.end(),
-                "PHONE",
-                "O/0 ve I/ı/l/1 dönüşümü sonrası telefon adayı",
-                "Bağlam kuralı",
+            spans = (
+                [(match.start(), match.start() + cutoff)]
+                if cutoff else [match.span()]
             )
-            reserved.append(match.span())
+
+        for start, end in spans:
+            candidate_raw = clean[start:end]
+            if (
+                not any(c in "OoIıl" for c in candidate_raw)
+                or sum(c.isdigit() for c in candidate_raw) < 3
+                or any(start < b and end > a for a, b in reserved)
+            ):
+                continue
+
+            before, after = context(start, end)
+            candidate_corrected = candidate_raw.translate(OCR_MAP)
+            exact, candidate = phone_shape(candidate_corrected)
+            # Telefon veya kod etiketinden sonra açılmış tırnakları ayır.
+            nearby = before.rstrip(" \t\"“”‘’")
+            phone_context = bool(
+                PHONE_PRE.search(nearby) or PHONE_POST.search(after)
+            )
+            code_context = bool(
+                NON_PII_PRE.search(nearby)
+                or re.search(
+                    r"\bkod(?:u|um)?\s*[:=/\-]?\s*$",
+                    nearby,
+                    re.I,
+                )
+            )
+            strong_shape = (
+                exact
+                and candidate_corrected.startswith(("0", "+90", "90"))
+            )
+
+            if (phone_context and candidate) or (strong_shape and not code_context):
+                add(
+                    start,
+                    end,
+                    "PHONE",
+                    "O/0 ve I/ı/l/1 dönüşümü sonrası telefon adayı",
+                    "Bağlam kuralı",
+                )
+                reserved.append((start, end))
+
+    # Kısmen gizlenmiş değerleri önce bütün olarak ayır. Sıkı modda
+    # doğrulanamayan kimlikleri atla, fakat açık rakamlarını yeniden yorumlama.
+    partial = re.compile(
+        r"(?<![\w*])(?:\+?[0-9*]+)(?:[ \t-]+[0-9*]+)*(?![\w*])"
+    )
+
+    for match in partial.finditer(clean):
+        raw = match.group()
+        compact = re.sub(r"[ \t-]", "", raw)
+
+        if "*" not in compact or not any(c.isdigit() for c in compact):
+            continue
+
+        start, end = match.span()
+
+        if any(start < b and end > a for a, b in reserved):
+            continue
+
+        before, after = context(start, end)
+
+        nearby = re.sub(
+            r"\s+(?:yalnızca|sadece)\s*$",
+            "",
+            before,
+            flags=re.I,
+        ).rstrip(' \t"“”')
+
+        reserved.append((start, end))
+
+        if NON_PII_PRE.search(nearby):
+            continue
+
+        if TC_PRE.search(nearby):
+            if protective and len(compact) == 11:
+                add(
+                    start,
+                    end,
+                    "TC",
+                    "Kimlik bağlamında kısmen gizlenmiş aday",
+                )
+
+        elif PHONE_PRE.search(nearby) or PHONE_POST.search(after):
+            # Yıldızlar bilinmeyen rakamlardır; bir numara yeniden oluşturulmaz.
+            shape, _ = phone_shape(compact.replace("*", "0"))
+
+            if shape:
+                add(
+                    start,
+                    end,
+                    "PHONE",
+                    "Telefon bağlamında kısmen gizlenmiş aday",
+                )
 
     # Bulunan alanları sayısal aramadan çıkar.
     # Konumların değişmemesi için aynı uzunlukta karakter kullan.
@@ -499,28 +653,58 @@ def detect_rules(text, protective=True):
     numeric_text = "".join(numeric_text)
     number_matches = []
 
-    for whole in NUMBERS.finditer(numeric_text):
-        pieces = list(
-            COMPLETE_PHONE.finditer(
-                clean, whole.start(), whole.end()
+    number_chunks = list(NUMBERS.finditer(numeric_text))
+    for whole in number_chunks:
+        # Kimlik adayını telefon parçalarına ayırmadan önce sınırlandır.
+        # Kalan sayı grupları da bağımsız olarak taranmaya devam eder.
+        before, after = context(whole.start(), whole.end())
+        cutoff = None
+        if TC_PRE.search(before):
+            cutoff = incomplete_number_end(whole.group(), after, 11, valid_tc)
+        cutoff = cutoff or complete_number_end(whole.group(), 11)
+        if cutoff and (
+            TC_PRE.search(before) or TC_POST.search(after)
+            or (
+                valid_tc(whole.group()[:cutoff])
+                and not NON_PII_PRE.search(before)
+                and not PHONE_PRE.search(before)
+                and not PHONE_POST.search(after)
             )
-        )
-
-        gaps = []
-        last = whole.start()
-
-        for piece in pieces:
-            gaps.append(clean[last:piece.start()])
-            last = piece.end()
-
-        gaps.append(clean[last:whole.end()])
-
-        if len(pieces) > 1 and all(
-            not gap.strip() for gap in gaps
         ):
-            number_matches.extend(pieces)
-        else:
-            number_matches.append(whole)
+            end = whole.start() + cutoff
+            number_matches.extend(NUMBERS.finditer(numeric_text, whole.start(), end))
+            number_chunks.extend(NUMBERS.finditer(numeric_text, end, whole.end()))
+            continue
+        pieces = list(COMPLETE_PHONE.finditer(
+            clean, whole.start(), whole.end()
+        ))
+        if not pieces:
+            before, _ = context(whole.start(), whole.end())
+            cutoff = (
+                incomplete_phone_prefix(whole.group())
+                if PHONE_PRE.search(before) else None
+            )
+            if cutoff:
+                number_matches.extend(NUMBERS.finditer(
+                    numeric_text, whole.start(), whole.start() + cutoff,
+                ))
+                number_matches.extend(NUMBERS.finditer(
+                    numeric_text, whole.start() + cutoff, whole.end(),
+                ))
+            else:
+                number_matches.append(whole)
+            continue
+
+        cursor = whole.start()
+        for piece in pieces:
+            number_matches.extend(
+                NUMBERS.finditer(numeric_text, cursor, piece.start())
+            )
+            number_matches.append(piece)
+            cursor = piece.end()
+        number_matches.extend(
+            NUMBERS.finditer(numeric_text, cursor, whole.end())
+        )
 
     # 4. Telefon, kimlik ve sıradan kayıt numarası ayrımı.
     for match in number_matches:
@@ -553,7 +737,7 @@ def detect_rules(text, protective=True):
 
         exact, candidate = phone_shape(raw)
 
-        if phone_context:
+        if phone_context and candidate:
             add(
                 match.start(),
                 match.end(),
@@ -604,36 +788,50 @@ def normalize_person(text, start, end):
     ):
         end -= 1
 
+    if start >= end:
+        return start, start
+    prediction_start = start
+
     def letter(char):
         category = unicodedata.category(char)
-        return (
+        return char not in APOSTROPHES and (
             char.isalpha()
             or category.startswith("M")
             or category == "Cf"
         )
 
+    if not any(letter(char) for char in text[start:end]):
+        return start, start
+
+    def name_character(index):
+        if text[index] in APOSTROPHES:
+            # Çevreleyen tırnakları değil, yalnızca sözcük içini birleştir.
+            return (
+                0 < index < len(text) - 1
+                and letter(text[index - 1])
+                and letter(text[index + 1])
+            )
+        return letter(text[index])
+
     while (
         start > 0
         and start < len(text)
-        and letter(text[start - 1])
-        and letter(text[start])
+        and name_character(start - 1)
+        and name_character(start)
     ):
         start -= 1
 
     while (
         0 < end < len(text)
-        and letter(text[end - 1])
-        and letter(text[end])
+        and name_character(end - 1)
+        and name_character(end)
     ):
         end += 1
 
-    suffix = re.search(
-        r"['’][A-Za-zÇĞİÖŞÜçğıöşü]+$",
-        text[start:end],
-    )
-
-    if suffix:
-        end = start + suffix.start()
+    end = start + len(strip_person_suffix(text[start:end]))
+    if prediction_start >= end:
+        # Model yalnızca eki işaretlediyse bunu isim kanıtı sayma.
+        return prediction_start, prediction_start
 
     return start, end
 
@@ -674,9 +872,10 @@ def from_ner(text, predictions, threshold=0.50):
     return result
 
 
+# Tür filtresi birleşimden önce uygulanır; seçilmeyen bir tür maske aralığını genişletemez.
 def resolve(entities, text_length, selected=None):
     selected = set(
-        LABELS if selected is None else selected
+        MASK_LABELS if selected is None else selected
     )
 
     ordered = sorted(
@@ -684,7 +883,7 @@ def resolve(entities, text_length, selected=None):
             entity
             for entity in entities
             if entity.label in selected
-            and entity.label in LABELS
+            and entity.label in MASK_LABELS
             and 0 <= entity.start < entity.end <= text_length
         ),
         key=lambda entity: (entity.start, entity.end),
@@ -711,6 +910,7 @@ def resolve(entities, text_length, selected=None):
             replace(
                 winner,
                 start=min(previous.start, entity.start),
+                # Çakışan alanın kuyruğunda kişisel bilgi kalmaması için birleşimi kapsa.
                 end=max(previous.end, entity.end),
             )
         )
@@ -718,14 +918,39 @@ def resolve(entities, text_length, selected=None):
     return result
 
 
-def mask(text, entities):
+def person_key(value):
+    """Yazım varyantlarını eşleştirir; kısa adlardan kimlik çıkarımı yapmaz."""
+    value = unicodedata.normalize("NFC", value)
+    value = value.translate(str.maketrans({char: "'" for char in APOSTROPHES}))
+    value = value.translate(str.maketrans({"I": "ı", "İ": "i"})).lower()
+    return " ".join(value.split())
+
+
+def numbered_person_labels(text, entities, existing=None):
+    """Önceki numaraları korur; eşleşme aynı ad metnine dayanır."""
+    # Silinen veya seçimi kaldırılan adların numaralarını başka adlara yeniden verme.
+    aliases = dict(existing or {})
+    for entity in sorted(entities, key=lambda item: item.start):
+        if entity.label == "PERSON" and 0 <= entity.start < entity.end <= len(text):
+            key = person_key(text[entity.start:entity.end])
+            if key not in aliases:
+                aliases[key] = f"[KİŞİ_{len(aliases) + 1}]"
+    return aliases
+
+
+# Özgün metnin dilimlerini biriktir; değişen maske uzunlukları sonraki konumları kaydırmasın.
+def mask(text, entities, person_aliases=None):
     parts = []
     last = 0
 
     for entity in resolve(entities, len(text)):
+        replacement = "[" + MASK_LABELS[entity.label] + "]"
+        # Numaralı etiketler yalnızca kişileri etkiler; diğer bilgi türlerinin maskesi sabittir.
+        if entity.label == "PERSON" and person_aliases is not None:
+            replacement = person_aliases.get(person_key(text[entity.start:entity.end]), replacement)
         parts.extend([
             text[last:entity.start],
-            "[" + LABELS[entity.label] + "]",
+            replacement,
         ])
         last = entity.end
 
