@@ -2,6 +2,18 @@
 
 **Türkçe Metinlerde Hibrit Doğal Dil İşleme Yöntemleriyle Kişisel Bilgi Tespiti ve Maskeleme**
 
+<p align="center">
+  <img src="docs/screenshots/metinkalkan-sonuc.png" alt="MetinKalkan tespit ve maskeleme sonucu" width="100%">
+  <br>
+  <sub>Tespit edilen bilgiler metin üzerinde işaretlenir, maskelenmiş çıktı paylaşmadan önce kontrol edilip düzeltilebilir</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/metinkalkan-giris.png" alt="MetinKalkan giriş ekranı" width="80%">
+  <br>
+  <sub>Çalışma modu, aranacak bilgi türleri ve TXT / DOCX / PDF belge yükleme</sub>
+</p>
+
 MetinKalkan, Türkçe metinlerdeki kişisel bilgileri tespit etmek, maskelemek ve paylaşmadan önce gözden geçirmek için geliştirilmiş yerel bir Python/Streamlit uygulamasıdır. Hibrit yaklaşımı; Türkçe adlandırılmış varlık tanıma (NER) modelini, bağlam kurallarını ve düzenli ifadeleri bir araya getirir.
 
 Proje, akademik çalışma kapsamında geliştirilen bir başlangıç sürümüdür. Otomatik tespitler kullanıcı incelemesini destekler; eksiksiz tespit veya tam anonimleştirme garantisi sunmaz.
