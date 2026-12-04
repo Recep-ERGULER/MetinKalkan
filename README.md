@@ -1,5 +1,28 @@
 # MetinKalkan 
 
+## Overview (English)
+
+MetinKalkan is a local Python/Streamlit application that detects and masks personal information in Turkish text, so documents can be reviewed before they are shared. It uses a hybrid approach that combines a Turkish named-entity recognition (NER) model with context rules and regular expressions.
+
+**Key features**
+
+- Detects five types of personal data: person names, Turkish phone numbers, email addresses, Turkish national ID number candidates and TR IBANs
+- Two modes: hybrid (model + rules) or rules only
+- Imports text from TXT, DOCX and PDF files
+- Position-based masking that replaces only the detected spans and merges overlapping detections
+- Highlights every detection for review; the masked text can be edited by hand and downloaded as TXT
+- Runs fully locally, with no external text API
+
+**Tech stack:** Python, Streamlit, Hugging Face Transformers (`savasy/bert-base-turkish-ner-cased`), PyTorch, regular expressions, pypdf, python-docx
+
+**Getting started:** see *Hızlı başlangıç* below; the commands work as written. In short: create a virtual environment, install `requirements.txt`, run `model_indir.py` to download the NER model, then run `streamlit run app.py`.
+
+This is an initial version developed as part of an academic project. Automatic detection supports human review; it does not guarantee complete detection or full anonymization.
+
+---
+
+*The full documentation below is in Turkish.*
+
 **Türkçe Metinlerde Hibrit Doğal Dil İşleme Yöntemleriyle Kişisel Bilgi Tespiti ve Maskeleme**
 
 MetinKalkan, Türkçe metinlerdeki kişisel bilgileri tespit etmek, maskelemek ve paylaşmadan önce gözden geçirmek için geliştirilmiş yerel bir Python/Streamlit uygulamasıdır. Hibrit yaklaşımı; Türkçe adlandırılmış varlık tanıma (NER) modelini, bağlam kurallarını ve düzenli ifadeleri bir araya getirir.
