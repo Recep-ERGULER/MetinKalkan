@@ -24,7 +24,7 @@ def load_ner():
     # Modelin yapılandırma dosyasının mevcut olup olmadığını kontrol eder.
     # Dosya bulunamazsa kullanıcıya modelin indirilmesi gerektiğini bildirir.
     if not (MODEL_DIR / 'config.json').exists():
-        raise RuntimeError('Kişi adı modeli bulunamadı. Önce python model_indir.py komutunu çalıştırın.')
+        raise RuntimeError('Kişi adı modeli bulunamadı. Önce proje klasöründe scripts/model_indir.py betiğini çalıştırın.')
 
     # Transformer tabanlı token sınıflandırma modeli,
     # tokenizer ve tahmin işlem hattı içe aktarılır.

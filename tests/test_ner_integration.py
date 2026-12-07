@@ -1,7 +1,10 @@
 """Yerel gerçek model testleri: METINKALKAN_TEST_NER=1 ile etkinleştirilir."""
 
 import os
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 from metinkalkan.detection.detector import mask
 from metinkalkan.detection.ner_model import load_ner, predict
@@ -45,3 +48,15 @@ class RealModelTests(unittest.TestCase):
         output = mask(text, entities)
         self.assertTrue(output.startswith('[AD SOYAD] ile görüştüm.'))
         self.assertTrue(output.endswith('[AD SOYAD] ile görüştüm.'))
+
+
+# Model yokken gösterilen yönerge, taşınan indirme betiğinin gerçek yolunu göstermeli.
+class MissingModelMessageTests(unittest.TestCase):
+    def test_missing_model_points_to_existing_download_script(self):
+        root = Path(__file__).resolve().parents[1]
+        with (tempfile.TemporaryDirectory() as directory,
+              patch('metinkalkan.detection.ner_model.MODEL_DIR', Path(directory))):
+            with self.assertRaises(RuntimeError) as raised:
+                load_ner()
+        self.assertIn('scripts/model_indir.py', str(raised.exception))
+        self.assertTrue((root / 'scripts' / 'model_indir.py').is_file())
