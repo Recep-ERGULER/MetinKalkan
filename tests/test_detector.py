@@ -28,6 +28,9 @@ class DetectorTests(unittest.TestCase):
             self.assertEqual(mask(text, self.detect(text)), 'TC: [TC KİMLİK] yılında kaydedildi.')
         text = 'IBAN: TR00 0000 0000 0000 0000 0000 00 TL'
         self.assertEqual(mask(text, self.detect(text)), 'IBAN: [IBAN] TL')
+        # Gruplanmış 11 haneli aday, ardından tutar birimi gelse de bölünmez.
+        text = 'TC: 1234 5678 901 TL'
+        self.assertEqual(mask(text, self.detect(text)), 'TC: [TC KİMLİK] TL')
 
     # Ad varyantları birleşirken kısa adlar ayrı kalmalı ve eski kişi numaraları korunmalıdır.
     def test_numbered_people_share_exact_names_not_short_names(self):

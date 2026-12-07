@@ -204,6 +204,8 @@ def main():
         # Micro değerler tüm etiketlerin toplamından hesaplanır.
         # Per-label değerler her bilgi türünü ayrı ayrı değerlendirir.
         'micro': metrics(*sums),
+        # Yalnızca seçilen modun aradığı sınıflar; kapsam dışı altın etiketler FN sayılmaz.
+        'micro_in_scope': metrics(*[sum(stats[label][i] for label in scope) for i in range(3)]),
         'per_label': {k: metrics(*v) for k, v in stats.items()},
     }
 

@@ -6,6 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 MAX_CHARS = 20000
+W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 
 
 # Tüm dosya türlerine aynı metin sınırını uygula; fazla içeriği sessizce kesme.
@@ -59,7 +60,8 @@ def read_docx(data):
             # İç içe denetimlerde de paragraf/tablo ve satır içi sırası korunur.
             for control in element.xpath('.//w:sdt'):
                 parent = control.getparent()
-                contents = control.xpath('./w:sdtContent')
+                # Tanınmayan öğeler düz lxml öğesi olabilir; ad alanını açıkça ver.
+                contents = control.xpath('./w:sdtContent', namespaces={'w': W_NS})
                 index = parent.index(control)
                 if contents:
                     for child in list(contents[0]):

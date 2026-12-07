@@ -10,6 +10,10 @@ os.environ.setdefault('HF_HUB_DISABLE_TELEMETRY', '1')
 # Kullanılan önceden eğitilmiş Türkçe NER modelinin Hugging Face kimliği.
 MODEL_ID = 'savasy/bert-base-turkish-ner-cased'
 
+# İndirilecek model deposu sürümü (Hugging Face commit kimliği). Sabitlenen sürüm,
+# depo sonradan değişse bile aynı ağırlıkların indirilmesini sağlar.
+MODEL_REVISION = '7678083d645af39967e0ebe8213a6049deb6e2cc'
+
 # Model dosyalarının bilgisayarda saklandığı yerel klasör.
 MODEL_DIR = Path(__file__).resolve().parent / 'models' / 'turkish-ner'
 

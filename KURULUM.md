@@ -60,7 +60,7 @@ Komutlar doğrudan sanal ortamın Python yorumlayıcısını kullanır. Bu neden
 .\.venv\Scripts\python.exe model_indir.py
 ```
 
-Model, `models/turkish-ner` klasörüne indirilir. Betik, indirmenin ardından modeli yükler ve kurmaca bir metinle çıkarım kontrolü yapar. Terminalde **Model hazır** mesajının görünmesi, bu kontrolün tamamlandığını gösterir; örnek tespit sayısı doğruluk ölçüsü değildir.
+Model, `models/turkish-ner` klasörüne indirilir. İndirilen sürüm `ner_model.py` içindeki `MODEL_REVISION` ile sabitlenmiştir; böylece her kurulumda aynı ağırlıklar alınır. İndirme başarısız olursa betik hata türünü ve mesajını da yazdırır. Betik, indirmenin ardından modeli yükler ve kurmaca bir metinle çıkarım kontrolü yapar. Terminalde **Model hazır** mesajının görünmesi, bu kontrolün tamamlandığını gösterir; örnek tespit sayısı doğruluk ölçüsü değildir.
 
 Model ağırlıkları dağıtım paketine dahil değildir. Bu adım internet bağlantısı gerektirir ve kullanıcı metni göndermez. Başarılı indirme sonrasında her açılışta tekrarlanması gerekmez.
 
@@ -97,7 +97,7 @@ Kurmaca örnekteki kimlik ve IBAN alanları bilerek eksik yazılmıştır. Koruy
 | Windows Türkçe | `cp1254` kodlamasıyla kaydedilmiş eski Türkçe metin dosyaları. |
 | UTF-16 | UTF-16 kodlamasıyla kaydedilmiş dosyalar. |
 
-TXT sınırı **2 MB**, DOCX/PDF sınırı **10 MB**, metin sınırı **20.000 karakter**'dir. PDF en fazla 100 sayfa olabilir. Sınırı aşan metin kesilmez; aktarım reddedilir. Dosyadan aktarılan metin, giriş alanındaki mevcut metnin yerini alır. Aktarım tamamlandıktan sonra analizi ayrıca başlatın. DOCX/PDF biçimi korunmaz; çıktı TXT olur. Şifreli veya metinsiz sayfa içeren PDF'ler aktarılmaz; OCR desteği yoktur. Word metin kutuları ve dipnotları desteklenmez. Görsel yazıları, Word yorumları ve PDF açıklamaları aktarılmaz; aktarılan metni kontrol edin.
+TXT sınırı **2 MB**, DOCX/PDF sınırı **10 MB**, metin sınırı **20.000 karakter**'dir. 10 MB'tan büyük dosyaları yükleme ekranı doğrudan reddeder (`.streamlit/config.toml` içindeki `maxUploadSize`). PDF en fazla 100 sayfa olabilir. Sınırı aşan metin kesilmez; aktarım reddedilir. Dosyadan aktarılan metin, giriş alanındaki mevcut metnin yerini alır. Aktarım tamamlandıktan sonra analizi ayrıca başlatın. DOCX/PDF biçimi korunmaz; çıktı TXT olur. Şifreli veya metinsiz sayfa içeren PDF'ler aktarılmaz; OCR desteği yoktur. Word metin kutuları ve dipnotları desteklenmez. Görsel yazıları, Word yorumları ve PDF açıklamaları aktarılmaz; aktarılan metni kontrol edin.
 
 ## Sonraki açılışlar
 

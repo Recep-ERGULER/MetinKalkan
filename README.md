@@ -62,11 +62,11 @@ Ayrıntılı kurulum, macOS/Linux komutları ve sorun giderme adımları için [
 | DOCX | 10 MB | Paragraflar, tablolar ve ana metnin sonuna eklenen üst/alt bilgiler |
 | PDF | 10 MB, en fazla 100 sayfa | Sayfaların mevcut metin katmanı |
 
-Tüm dosya türlerinde aktarılan metin **20.000 karakteri aşamaz**. Sınırı aşan belgeler kesilmeden reddedilir. Yalnızca metin aktarılır; kaynak belgenin biçimi korunmaz ve sonuç **TXT** olarak indirilir.
+10 MB'tan büyük dosyalar yükleme ekranında reddedilir. Tüm dosya türlerinde aktarılan metin **20.000 karakteri aşamaz**. Sınırı aşan belgeler kesilmeden reddedilir. Yalnızca metin aktarılır; kaynak belgenin biçimi korunmaz ve sonuç **TXT** olarak indirilir.
 
 - Görsellerdeki yazılar okunmaz; OCR desteği yoktur.
 - Şifreli PDF'ler ve okunabilir metin içermeyen sayfası bulunan PDF'ler reddedilir.
-- DOCX içinde metin kutusu veya dipnot saptandığında aktarım durdurulur.
+- DOCX içinde metin kutusu veya dipnot saptandığında aktarım durdurulur. İçerik denetimlerinin (form alanları, otomatik içindekiler tablosu, kapak sayfası) görünen metni aktarılır.
 - Word yorumları ve PDF açıklamaları aktarılmaz.
 
 ## Kullanım
@@ -150,11 +150,13 @@ Koruyucu mod, kontrol basamağı geçersiz ya da eksik yazılmış bazı kimlik 
 | `model_indir.py` | Model dosyalarını indirme ve yükleme kontrolü |
 | `veri_uret.py` | Tekrarlanabilir sentetik veri üretimi |
 | `degerlendir.py` | Varlık düzeyinde tam konum ve etiket eşleşmesiyle değerlendirme |
-| `data/sentetik_baslangic.jsonl` | Sentetik başlangıç veri seti |
+| `data/sentetik_baslangic.jsonl` | Sentetik başlangıç veri seti (yerelde `veri_uret.py` ile üretilir; depoda yoktur) |
 | `tests/` | Tespit motoru, değerlendirme ve arayüz regresyon testleri |
-| `reports/` | Değerlendirme ve kontrol raporları |
+| `reports/` | Değerlendirme ve kontrol raporları (yerelde üretilir; depoda yoktur) |
 | `models/` | İndirilen yerel model dosyaları |
-| `.streamlit/config.toml` | Yerel sunucu, telemetri ve tema ayarları |
+| `.streamlit/config.toml` | Yerel sunucu, 10 MB yükleme sınırı, telemetri ve tema ayarları |
+
+`data/`, `reports/` ve `models/` klasörleri `.gitignore` ile depo dışında tutulur. Temiz bir kopyada değerlendirmeden önce veri setini `veri_uret.py` ile üretin.
 | `requirements.txt` | Python bağımlılıkları |
 | `baslat.bat` | Windows için uygulama başlatıcısı |
 | `KURULUM.md` | Ayrıntılı kurulum ve sorun giderme kılavuzu |
@@ -174,7 +176,7 @@ E-posta örnekleri `example.com` alanını kullanır. İsim ve telefon örnekler
 Kurulum tamamlandıktan sonra proje klasöründe çalıştırın. NER ve hibrit değerlendirme için modelin indirilmiş olması gerekir.
 
 ```powershell
-# Sentetik veri setini yeniden üretir.
+# Sentetik veri setini üretir (temiz kopyada ilk adım; mevcut dosyanın üzerine yazar).
 .\.venv\Scripts\python.exe veri_uret.py --count 3000
 
 # Her yaklaşım için ayrı değerlendirme raporu oluşturur.
@@ -228,6 +230,7 @@ Varsayılan olarak ilk 50 hatalı örnek gösterilir; `--error-limit 100` sını
 
 - Doğru tespit için **başlangıç konumu, bitiş konumu ve sınıfın tamamı** eşleşmelidir; kısmi aralık eşleşmeleri doğru kabul edilmez.
 - Kesinlik (*precision*), duyarlılık (*recall*) ve F1; sınıf bazında ve mikro ortalama olarak hesaplanır.
+- `micro` tüm sınıfları kapsar; `micro_in_scope` yalnızca seçilen modun aradığı sınıfları (`evaluated_scope`) toplar. Örneğin kural modunda kapsam dışı PERSON etiketleri `micro` duyarlılığını düşürür, `micro_in_scope` değerini etkilemez. Modları karşılaştırırken `micro_in_scope` kullanın.
 - Yalnızca NER değerlendirmesi kişi sınıfını hedefler. Diğer sınıflardaki sıfır skorlar bu kapsam farkıyla birlikte yorumlanmalıdır.
 - Destek sayısı sıfır olan sınıflarda metrik değeri `0` gösterilir.
 - Kural tabanlı tespitler için model puanı veya yapay bir “%100 güven” değeri üretilmez.
@@ -238,7 +241,7 @@ Akademik değerlendirme; daha çeşitli şablonlar, yazım hataları, Türkçe e
 
 Uygulama, analiz edilen kullanıcı metnini diske, veritabanına veya uygulama günlüklerine kaydetmez; metin oturum belleğinde işlenir. Çıktı indirme işlemi kullanıcının seçimiyle gerçekleşir. Bu açıklama etkileşimli uygulama içindir; komut satırı değerlendirmesi rapor dosyaları üretir ve `--include-error-text` seçildiğinde değerlendirme metinlerini de rapora ve terminal çıktısına ekler.
 
-Model dosyaları ayrı bir indirme adımıyla alınır. Çıkarım sırasında `local_files_only` kullanılır ve haricî metin API'si çağrılmaz. Streamlit kullanım telemetrisi kapalıdır; sunucu `127.0.0.1` adresine bağlanacak şekilde yapılandırılmıştır.
+Model dosyaları ayrı bir indirme adımıyla alınır; `model_indir.py`, `ner_model.py` içindeki `MODEL_REVISION` ile sabitlenmiş depo sürümünü indirir. Çıkarım sırasında `local_files_only` kullanılır ve haricî metin API'si çağrılmaz. Streamlit kullanım telemetrisi kapalıdır; sunucu `127.0.0.1` adresine bağlanacak şekilde yapılandırılmıştır.
 
 Bu yerel çalışma açıklaması, uygulamanın kullanıcının kendi bilgisayarında çalıştırıldığı kurulum için geçerlidir. Paylaşımlı bir sunucuya taşındığında metin o sunucuda işlenir. Temizleme işlemi ilgili oturum verilerini kaldırır; fiziksel belleğin sıfırlanmasını garanti etmez.
 

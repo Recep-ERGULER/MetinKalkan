@@ -2,7 +2,7 @@
 """İnternet gereken tek model adımı. Kullanıcı metni okumaz."""
 
 # NER modelinin yerel kayıt dizinini ve Hugging Face model kimliğini içe aktarır.
-from ner_model import MODEL_DIR, MODEL_ID
+from ner_model import MODEL_DIR, MODEL_ID, MODEL_REVISION
 
 
 def main():
@@ -21,7 +21,7 @@ def main():
     # allow_patterns yalnızca gerekli yapılandırma, tokenizer,
     # model ağırlıkları ve dokümantasyon dosyalarının indirilmesini sağlar.
     # İndirilen dosyalar MODEL_DIR klasöründe saklanır.
-    snapshot_download(repo_id=MODEL_ID, local_dir=MODEL_DIR, allow_patterns=['*.json', '*.txt', '*.safetensors', 'README.md', 'LICENSE*'])
+    snapshot_download(repo_id=MODEL_ID, revision=MODEL_REVISION, local_dir=MODEL_DIR, allow_patterns=['*.json', '*.txt', '*.safetensors', 'README.md', 'LICENSE*'])
 
     # İndirilen modelin doğru yüklenip yüklenmediğini kontrol etmek
     # amacıyla yerel model yükleme ve tahmin fonksiyonları içe aktarılır.
@@ -45,7 +45,9 @@ if __name__ == '__main__':
 
     # İndirme veya model yükleme sırasında hata oluşursa
     # kullanıcıya olası nedenler bildirilerek program sonlandırılır.
-    except Exception:
+    except Exception as error:
         print('Model hazırlanamadı. İnternet bağlantısını, boş disk alanını ve requirements.txt kurulumunu kontrol edin.')
+        # Teşhis için hata türünü ve mesajını göster; kullanıcı metni burada işlenmez.
+        print(f'Hata ayrıntısı: {type(error).__name__}: {error}')
         # Başarısız kurulumu çağıran terminal veya betik sıfırdan farklı çıkış koduyla ayırt eder.
         raise SystemExit(1)

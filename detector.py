@@ -120,8 +120,12 @@ def incomplete_number_end(value, after, expected_digits, validator):
         re.fullmatch(r"(?:19|20)[0-9]{2}", tail['number'])
         and re.match(r"^[ \t]+yıl(?:ı|ında|ına|ından|ları|larında)?\b", after, re.I)
     )
+    # Toplam hane tam aday uzunluğuna denk gelse de bitişik yazılmış eksik
+    # adaydan sonra boşlukla ayrılan tutar ayrı sayıdır ("1234567 3200 TL").
+    # Gruplanmış yazımlar ("TR00 0000 ... 00 TL") tam aday olarak kalır.
+    contiguous_prefix = re.fullmatch(r"(?:TR[ \t-]*)?[0-9]+", prefix, re.I)
     amount = (
-        len(digits(value)) != expected_digits
+        (len(digits(value)) != expected_digits or contiguous_prefix)
         and re.match(r"^[ \t]*(?:(?:TL|lira|EUR|USD)\b|₺)", after, re.I)
     )
     return tail.start() if year or amount else None

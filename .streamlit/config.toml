@@ -2,6 +2,8 @@
 gatherUsageStats = false
 [server]
 address = "127.0.0.1"
+# En büyük desteklenen belge 10 MB (DOCX/PDF); daha büyük dosyalar belleğe alınmadan reddedilir.
+maxUploadSize = 10
 [theme]
 primaryColor = "#157f72"
 backgroundColor = "#ffffff"

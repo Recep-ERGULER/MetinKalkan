@@ -30,9 +30,24 @@ def cached_ner():
     return load_ner()
 
 
+# Callback'ler, sonuç kaldırıldıktan sonra ekranda kalan eski bir widget'tan da
+# tetiklenebilir (ör. analiz sürerken). Bu durumda hiçbir şey yapma.
+def current_result():
+    return st.session_state.get("result")
+
+
+# Vurgu panelinde metni birebir göster: HTML karakterlerini kaçır, satır sonlarını
+# <br> yap. Böylece Markdown ayrıştırıcısı kullanıcı metnine hiç ulaşmaz.
+def html_text(value):
+    value = value.replace("\r\n", "\n").replace("\r", "\n")
+    return html.escape(value).replace("\n", "<br>")
+
+
 # Serbest metin düzenlemeleri bırakıldığında son maskeleme seçimlerini esas al.
 def reset_reviewed_output():
-    result = st.session_state.result
+    result = current_result()
+    if result is None:
+        return
     st.session_state.reviewed_output = result.get('selection_masked', result['masked'])
 
 
@@ -42,7 +57,9 @@ def mask_choice_key(result, entity):
 
 
 def save_mask_history(changed_key=None):
-    result = st.session_state.result
+    result = current_result()
+    if result is None:
+        return
     choices = {mask_choice_key(result, entity): st.session_state.get(
         mask_choice_key(result, entity), True) for entity in result["entities"]}
     numbered_key = f"numbered_people_{result['id']}"
@@ -67,7 +84,9 @@ def save_mask_history(changed_key=None):
 
 # Elle yazılmış çıktının bir seçim geçmişi kaydıyla ezilmesini önle.
 def undo_mask_action():
-    result = st.session_state.result
+    result = current_result()
+    if result is None:
+        return
     baseline = result.get("selection_masked", result["masked"])
     if st.session_state.get("reviewed_output", baseline) != baseline:
         return
@@ -89,7 +108,9 @@ def undo_mask_action():
 
 # Silme yalnızca kullanıcı tarafından eklenen alanlara uygulanır; otomatik tespit korunur.
 def remove_manual_entity(entity):
-    result = st.session_state.result
+    result = current_result()
+    if result is None:
+        return
     baseline = result.get("selection_masked", result["masked"])
     if st.session_state.get("reviewed_output", baseline) != baseline:
         return
@@ -101,7 +122,9 @@ def remove_manual_entity(entity):
 
 # Toplu seçim kaldırmayı tek geçmiş kaydıyla sakla; alanları listeden silme.
 def clear_mask_choices():
-    result = st.session_state.result
+    result = current_result()
+    if result is None:
+        return
     baseline = result.get('selection_masked', result['masked'])
     if st.session_state.get('reviewed_output', baseline) != baseline:
         return
@@ -408,33 +431,25 @@ if "result" in st.session_state:
 
         for entity in active_entities:
             chunks.append(
-                html.escape(text[last:entity.start])
+                html_text(text[last:entity.start])
             )
 
             chunks.append(
                 "<mark>"
-                + html.escape(text[entity.start:entity.end])
+                + html_text(text[entity.start:entity.end])
                 + "</mark>"
             )
 
             last = entity.end
 
-        chunks.append(html.escape(text[last:]))
+        chunks.append(html_text(text[last:]))
 
+        # Tek satırlık HTML bloğu: boş satır bloğu bitirip kalan metnin
+        # Markdown olarak yorumlanmasına (başlık, italik, bağlantı) yol açmasın.
         st.markdown(
-            """
-            <div style="
-                height: 520px;
-                overflow-y: auto;
-                white-space: pre-wrap;
-                overflow-wrap: anywhere;
-                border: 1px solid #80808060;
-                border-radius: 8px;
-                padding: 16px;
-                box-sizing: border-box;
-                line-height: 1.7;
-            ">
-            """
+            '<div style="height: 520px; overflow-y: auto; white-space: pre-wrap; '
+            'overflow-wrap: anywhere; border: 1px solid #80808060; border-radius: 8px; '
+            'padding: 16px; box-sizing: border-box; line-height: 1.7;">'
             + "".join(chunks)
             + "</div>",
             unsafe_allow_html=True,

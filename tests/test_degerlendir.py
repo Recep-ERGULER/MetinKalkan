@@ -43,6 +43,25 @@ class EvaluationTests(unittest.TestCase):
             self.assertEqual(sample['text'], row['text'])
             self.assertEqual(sample['unexpected'][0]['text'], 'a@example.com')
 
+    # Kural modunda kapsam dışı PERSON etiketleri kapsam içi micro skoru düşürmemeli.
+    def test_micro_in_scope_ignores_out_of_scope_labels(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data = Path(directory) / 'data.jsonl'
+            output = Path(directory) / 'report.json'
+            data.write_text(json.dumps({
+                'id': 'example', 'split': 'test', 'text': 'Ahmet a@example.com',
+                'entities': [{'start': 0, 'end': 5, 'label': 'PERSON'},
+                             {'start': 6, 'end': 19, 'label': 'EMAIL'}],
+            }), encoding='utf-8')
+            args = ['degerlendir.py', '--data', str(data), '--output', str(output), '--mode', 'rules']
+            with patch('sys.argv', args), contextlib.redirect_stdout(io.StringIO()):
+                main()
+            report = json.loads(output.read_text(encoding='utf-8'))
+            self.assertEqual(report['micro']['recall'], 0.5)
+            self.assertEqual(report['micro_in_scope'],
+                             {'precision': 1.0, 'recall': 1.0, 'f1': 1.0,
+                              'tp': 1, 'fp': 0, 'fn': 0, 'support': 1})
+
 
     def test_hybrid_uses_the_same_person_decisions_as_the_app(self):
         # Hibrit değerlendirme sistemi ile uygulamanın kişi adı

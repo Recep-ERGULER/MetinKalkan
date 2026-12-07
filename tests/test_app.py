@@ -432,6 +432,31 @@ class AppTests(unittest.TestCase):
         self.assertEqual(at.text_area[1].value, text)
         self.assertEqual(len(at.exception), 0)
 
+    # Vurgu paneli boş satırlardan sonra da metni Markdown olarak yorumlamamalı.
+    def test_highlight_panel_keeps_markdown_characters_literal(self):
+        at = self.app()
+        at.sidebar.radio[0].set_value('Yalnızca kurallar').run()
+        at.text_area[0].set_value('Tel: 0555 123 45 67\n\n# Başlık\n\n*yıldız* [bağ](http://example.com) <b>x</b>').run()
+        next(b for b in at.button if b.label == 'Bilgileri tespit et ve maskele').click().run()
+        highlighted = next(item.value for item in at.markdown if '<mark>' in item.value)
+        self.assertNotIn('\n', highlighted)
+        self.assertIn('<mark>0555 123 45 67</mark><br><br># Başlık<br><br>*yıldız* [bağ](http://example.com) &lt;b&gt;x&lt;/b&gt;', highlighted)
+        self.assertEqual(len(at.exception), 0)
+
+    # Sonuç silindikten sonra ekranda kalan eski widget'ların callback'leri çökmemeli.
+    def test_stale_widget_callbacks_without_result_do_not_crash(self):
+        at = self.app()
+        at.sidebar.radio[0].set_value('Yalnızca kurallar').run()
+        at.text_area[0].set_value('a@example.com 0555 123 45 67').run()
+        next(b for b in at.button if b.label == 'Bilgileri tespit et ve maskele').click().run()
+        self.assertEqual(len(at.checkbox), 2)
+        # Analiz sürerken sonucun kaldırılmış olduğu ana benzet.
+        del at.session_state['result']
+        at.checkbox[0].uncheck().run()
+        self.assertEqual(len(at.exception), 0)
+        self.assertEqual(len(at.checkbox), 0)
+        self.assertEqual(len(at.text_area), 1)
+
 if __name__=='__main__':
     # Modül doğrudan çalıştırıldığında testleri başlatır
     unittest.main()
