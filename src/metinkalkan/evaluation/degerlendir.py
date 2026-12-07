@@ -7,13 +7,15 @@ import json
 import time
 from pathlib import Path
 
+from ..paths import DATA_DIR, REPORTS_DIR
+
 # Kişisel bilgi etiketlerini, NER tahmin dönüştürücüsünü
 # ve çakışan tespitleri düzenleyen fonksiyonu içe aktarır.
-from detector import LABELS, from_ner, resolve
+from ..detection.detector import LABELS, from_ner, resolve
 
 # Kural tabanlı ve model tabanlı tespitleri birleştiren
 # ortak kişisel bilgi tespit fonksiyonunu içe aktarır.
-from person_guard import detect_entities
+from ..detection.person_guard import detect_entities
 
 
 def metrics(tp, fp, fn):
@@ -34,7 +36,7 @@ def main():
     parser=argparse.ArgumentParser()
 
     # Değerlendirilecek etiketli JSONL veri kümesinin dosya yolu.
-    parser.add_argument('--data',default='data/sentetik_baslangic.jsonl')
+    parser.add_argument('--data',default=str(DATA_DIR / 'sentetik_baslangic.jsonl'))
 
     # Değerlendirme yöntemi: kural tabanlı, NER veya hibrit.
     parser.add_argument('--mode',choices=['rules','ner','hybrid'],default='rules')
@@ -51,7 +53,7 @@ def main():
                         help='Şüpheli TC ve IBAN adaylarını maskeleme.')
 
     # Değerlendirme sonuçlarının kaydedileceği JSON dosyası.
-    parser.add_argument('--output',default='reports/evaluation.json')
+    parser.add_argument('--output',default=str(REPORTS_DIR / 'evaluation.json'))
     parser.add_argument('--error-limit', type=int, default=50,
                         help='Raporda gösterilecek en fazla hatalı örnek sayısı; 0 kapatır.')
     parser.add_argument('--include-error-text', action='store_true',
@@ -82,7 +84,7 @@ def main():
     # Rules modunda model yüklenmeden kural tabanlı tespit yapılır.
     ner=None
     if args.mode!='rules':
-        from ner_model import load_ner, predict
+        from ..detection.ner_model import load_ner, predict
         ner=load_ner()
 
     # Her kişisel bilgi türü için TP, FP ve FN sayaçları oluşturulur.

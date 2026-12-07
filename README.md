@@ -32,7 +32,7 @@ Kişi adları yalnızca **Hibrit** modda aranır. Kurum ve yer adları (`ORG`, `
 
 Mevcut Windows geliştirme ortamı **Python 3.13.15 (64 bit)** kullanır. Aşağıdaki kurulum komutları Python 3.13 içindir.
 
-Aşağıdaki komutları `app.py` ve `requirements.txt` dosyalarının bulunduğu `MetinKalkan` klasöründe çalıştırın:
+Aşağıdaki komutları `requirements.txt` dosyasının bulunduğu `MetinKalkan` proje kök klasöründe çalıştırın:
 
 ```powershell
 # Sanal ortamı oluşturun ve bağımlılıkları kurun.
@@ -41,17 +41,17 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
 # Kişi adı modelini indirin ve yüklenebildiğini doğrulayın.
-.\.venv\Scripts\python.exe model_indir.py
+.\.venv\Scripts\python.exe scripts\model_indir.py
 
 # Uygulamayı başlatın.
-.\.venv\Scripts\python.exe -m streamlit run app.py
+.\.venv\Scripts\python.exe -m streamlit run src/metinkalkan/app.py
 ```
 
 Uygulamaya varsayılan olarak [localhost:8501](http://localhost:8501) adresinden erişebilirsiniz. Sonraki açılışlarda `baslat.bat` dosyasını kullanabilirsiniz. Sanal ortamı ayrıca etkinleştirmeniz gerekmez.
 
 Yalnızca kural motorunu denemek için model indirme adımını atlayıp arayüzden **Yalnızca kurallar** modunu seçin. Bu mod kişi adlarını maskelemez.
 
-Ayrıntılı kurulum, macOS/Linux komutları ve sorun giderme adımları için [kurulum kılavuzuna](KURULUM.md) bakın.
+Ayrıntılı kurulum, macOS/Linux komutları ve sorun giderme adımları için [kurulum kılavuzuna](docs/KURULUM.md) bakın.
 
 ## Belge desteği ve aktarım sınırları
 
@@ -140,26 +140,39 @@ Koruyucu mod, kontrol basamağı geçersiz ya da eksik yazılmış bazı kimlik 
 
 ## Proje yapısı
 
-| Dosya veya klasör | Sorumluluk |
-| --- | --- |
-| `app.py` | Streamlit arayüzü, belge yükleme, sonuç inceleme ve indirme |
-| `document_import.py` | TXT, DOCX ve PDF metinlerini bellekte okuma ve sınır kontrolleri |
-| `detector.py` | Kural tabanlı tespit, doğrulama, aralık birleştirme ve maskeleme |
-| `person_guard.py` | Kişi adı bağlam kuralları, model tahminlerini işleme ve ortak tespit akışı |
-| `ner_model.py` | Yerel Türkçe NER modelini yükleme ve uzun metin çıkarımı |
-| `model_indir.py` | Model dosyalarını indirme ve yükleme kontrolü |
-| `veri_uret.py` | Tekrarlanabilir sentetik veri üretimi |
-| `degerlendir.py` | Varlık düzeyinde tam konum ve etiket eşleşmesiyle değerlendirme |
-| `data/sentetik_baslangic.jsonl` | Sentetik başlangıç veri seti (yerelde `veri_uret.py` ile üretilir; depoda yoktur) |
-| `tests/` | Tespit motoru, değerlendirme ve arayüz regresyon testleri |
-| `reports/` | Değerlendirme ve kontrol raporları (yerelde üretilir; depoda yoktur) |
-| `models/` | İndirilen yerel model dosyaları |
-| `.streamlit/config.toml` | Yerel sunucu, 10 MB yükleme sınırı, telemetri ve tema ayarları |
+```text
+MetinKalkan/
+├── src/metinkalkan/            # Uygulama paketi (tüm kaynak kod burada)
+│   ├── app.py                  # Streamlit arayüzü
+│   ├── paths.py                # Proje köküne göre klasör yolları (models/, data/, reports/, logs/)
+│   ├── detection/              # Tespit motoru
+│   │   ├── detector.py         #   Kural tabanlı tespit, doğrulama, aralık birleştirme, maskeleme
+│   │   ├── person_guard.py     #   Kişi adı bağlam kuralları ve ortak tespit akışı
+│   │   └── ner_model.py        #   Yerel Türkçe NER modelini yükleme ve çıkarım
+│   ├── documents/
+│   │   └── document_import.py  # TXT/DOCX/PDF metnini bellekte okuma ve sınır kontrolleri
+│   └── evaluation/
+│       ├── veri_uret.py        # Tekrarlanabilir sentetik veri üretimi
+│       └── degerlendir.py      # Tam konum + etiket eşleşmeli P/R/F1 değerlendirmesi
+├── scripts/                    # Komut satırı giriş noktaları
+│   ├── model_indir.py          # Model dosyalarını indirme ve yükleme kontrolü
+│   ├── veri_uret.py            # -> metinkalkan.evaluation.veri_uret
+│   └── degerlendir.py          # -> metinkalkan.evaluation.degerlendir
+├── tests/                      # Birim, değerlendirme ve arayüz regresyon testleri
+├── docs/KURULUM.md             # Ayrıntılı kurulum ve sorun giderme kılavuzu
+├── data/                       # Sentetik veri (yerelde üretilir; depoda yoktur)
+├── models/                     # İndirilen yerel model dosyaları (depoda yoktur)
+├── reports/                    # Değerlendirme raporları (yerelde üretilir; depoda yoktur)
+├── logs/                       # Sunucu günlükleri (depoda yoktur)
+├── .streamlit/config.toml      # Yerel sunucu, 10 MB yükleme sınırı, telemetri ve tema ayarları
+├── pyproject.toml              # Paket tanımı (isteğe bağlı: pip install -e .)
+├── requirements.txt            # Python bağımlılıkları
+└── baslat.bat                  # Windows için uygulama başlatıcısı
+```
 
-`data/`, `reports/` ve `models/` klasörleri `.gitignore` ile depo dışında tutulur. Temiz bir kopyada değerlendirmeden önce veri setini `veri_uret.py` ile üretin.
-| `requirements.txt` | Python bağımlılıkları |
-| `baslat.bat` | Windows için uygulama başlatıcısı |
-| `KURULUM.md` | Ayrıntılı kurulum ve sorun giderme kılavuzu |
+`data/`, `reports/`, `logs/` ve `models/` klasörleri `.gitignore` ile depo dışında tutulur. Temiz bir kopyada değerlendirmeden önce veri setini `scripts/veri_uret.py` ile üretin.
+
+Betikler paketi kurmadan çalışır (`src/` klasörünü kendileri arama yoluna ekler). İsterseniz paketi geliştirme modunda kurabilirsiniz: `.\.venv\Scripts\python.exe -m pip install -e .`
 
 ## Veri ve değerlendirme
 
@@ -177,15 +190,15 @@ Kurulum tamamlandıktan sonra proje klasöründe çalıştırın. NER ve hibrit 
 
 ```powershell
 # Sentetik veri setini üretir (temiz kopyada ilk adım; mevcut dosyanın üzerine yazar).
-.\.venv\Scripts\python.exe veri_uret.py --count 3000
+.\.venv\Scripts\python.exe scripts\veri_uret.py --count 3000
 
 # Her yaklaşım için ayrı değerlendirme raporu oluşturur.
-.\.venv\Scripts\python.exe degerlendir.py --mode rules --output reports/rules.json
-.\.venv\Scripts\python.exe degerlendir.py --mode ner --output reports/ner.json
-.\.venv\Scripts\python.exe degerlendir.py --mode hybrid --output reports/hybrid.json
+.\.venv\Scripts\python.exe scripts\degerlendir.py --mode rules --output reports/rules.json
+.\.venv\Scripts\python.exe scripts\degerlendir.py --mode ner --output reports/ner.json
+.\.venv\Scripts\python.exe scripts\degerlendir.py --mode hybrid --output reports/hybrid.json
 
 # Regresyon testlerini çalıştırır.
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v
 ```
 
 Değerlendirme varsayılan olarak `test` bölümünü, `0.50` model eşiğini ve açık koruyucu modu kullanır. Farklı bir eşik için `--threshold 0.70`, koruyucu modu kapatmak için `--strict`, doğrulama bölümü için `--split dev` ekleyin.
@@ -195,8 +208,8 @@ Değerlendirme varsayılan olarak `test` bölümünü, `0.50` model eşiğini ve
 Eski veri ve raporları koruyarak yeni sürümü ayrı dosyalarla denemek için:
 
 ```powershell
-.\.venv\Scripts\python.exe veri_uret.py --count 3000 --seed 42 --output data/sentetik_v2.jsonl
-.\.venv\Scripts\python.exe degerlendir.py --data data/sentetik_v2.jsonl --mode rules --output reports/rules_v2.json
+.\.venv\Scripts\python.exe scripts\veri_uret.py --count 3000 --seed 42 --output data/sentetik_v2.jsonl
+.\.venv\Scripts\python.exe scripts\degerlendir.py --data data/sentetik_v2.jsonl --mode rules --output reports/rules_v2.json
 ```
 
 Aynı `--seed` ve üretici sürümü aynı örnekleri verir. Yeni kayıtlarda `dataset_version`, `seed`, etiket metni ve `checksum_valid` bilgileri bulunur. Değerlendirme raporları `dataset_versions` ve veri dosyasının SHA-256 özetini (`data_sha256`) içerir. Eski, sürümsüz kayıtlar `legacy` olarak belirtilir. Farklı veri dosyalarının skorları doğrudan bir model iyileşmesi olarak yorumlanmamalıdır.
@@ -208,7 +221,7 @@ Gerçek model testleri normal test çalıştırmasında atlanır. Yerel model in
 ```powershell
 $env:METINKALKAN_TEST_NER = '1'
 try {
-    .\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+    .\.venv\Scripts\python.exe -B -m unittest discover -s tests -t . -v
 } finally {
     Remove-Item Env:METINKALKAN_TEST_NER
 }
@@ -223,7 +236,7 @@ Raporun `error_samples` alanında kaçırılan (`missed`) ve beklenmedik (`unexp
 Varsayılan olarak ilk 50 hatalı örnek gösterilir; `--error-limit 100` sınırı değiştirir, `--error-limit 0` örnek listesini kapatır. `error_samples_total` tüm hatalı örneklerin sayısını, `error_samples_truncated` listenin kısaltılıp kısaltılmadığını gösterir. Özgün metin varsayılan olarak rapora eklenmez. Etiketli değerlendirme verisinin metnini de görmek için `--include-error-text` kullanın; bu seçenek özgün metni rapor dosyasına ve terminal çıktısına dahil eder:
 
 ```powershell
-.\.venv\Scripts\python.exe degerlendir.py --data data/sentetik_v2.jsonl --split dev --mode hybrid --error-limit 100 --include-error-text --output reports/hybrid_v2_dev.json
+.\.venv\Scripts\python.exe scripts\degerlendir.py --data data/sentetik_v2.jsonl --split dev --mode hybrid --error-limit 100 --include-error-text --output reports/hybrid_v2_dev.json
 ```
 
 ### Metriklerin yorumlanması
@@ -241,7 +254,7 @@ Akademik değerlendirme; daha çeşitli şablonlar, yazım hataları, Türkçe e
 
 Uygulama, analiz edilen kullanıcı metnini diske, veritabanına veya uygulama günlüklerine kaydetmez; metin oturum belleğinde işlenir. Çıktı indirme işlemi kullanıcının seçimiyle gerçekleşir. Bu açıklama etkileşimli uygulama içindir; komut satırı değerlendirmesi rapor dosyaları üretir ve `--include-error-text` seçildiğinde değerlendirme metinlerini de rapora ve terminal çıktısına ekler.
 
-Model dosyaları ayrı bir indirme adımıyla alınır; `model_indir.py`, `ner_model.py` içindeki `MODEL_REVISION` ile sabitlenmiş depo sürümünü indirir. Çıkarım sırasında `local_files_only` kullanılır ve haricî metin API'si çağrılmaz. Streamlit kullanım telemetrisi kapalıdır; sunucu `127.0.0.1` adresine bağlanacak şekilde yapılandırılmıştır.
+Model dosyaları ayrı bir indirme adımıyla alınır; `scripts/model_indir.py`, `src/metinkalkan/detection/ner_model.py` içindeki `MODEL_REVISION` ile sabitlenmiş depo sürümünü indirir. Çıkarım sırasında `local_files_only` kullanılır ve haricî metin API'si çağrılmaz. Streamlit kullanım telemetrisi kapalıdır; sunucu `127.0.0.1` adresine bağlanacak şekilde yapılandırılmıştır.
 
 Bu yerel çalışma açıklaması, uygulamanın kullanıcının kendi bilgisayarında çalıştırıldığı kurulum için geçerlidir. Paylaşımlı bir sunucuya taşındığında metin o sunucuda işlenir. Temizleme işlemi ilgili oturum verilerini kaldırır; fiziksel belleğin sıfırlanmasını garanti etmez.
 

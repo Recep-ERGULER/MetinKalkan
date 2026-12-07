@@ -1,8 +1,14 @@
 
 """İnternet gereken tek model adımı. Kullanıcı metni okumaz."""
 
+import sys
+from pathlib import Path
+
+# Betik doğrudan çalıştırıldığında paketin bulunabilmesi için src/ klasörünü ekler.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+
 # NER modelinin yerel kayıt dizinini ve Hugging Face model kimliğini içe aktarır.
-from ner_model import MODEL_DIR, MODEL_ID, MODEL_REVISION
+from metinkalkan.detection.ner_model import MODEL_DIR, MODEL_ID, MODEL_REVISION  # noqa: E402
 
 
 def main():
@@ -25,7 +31,7 @@ def main():
 
     # İndirilen modelin doğru yüklenip yüklenmediğini kontrol etmek
     # amacıyla yerel model yükleme ve tahmin fonksiyonları içe aktarılır.
-    from ner_model import load_ner, predict
+    from metinkalkan.detection.ner_model import load_ner, predict
 
     # Önceden indirilen model yerel dosyalardan belleğe yüklenir.
     # İndirme başarısı tek başına yeterli değildir; uygulamayla aynı yükleme yolunu doğrula.

@@ -2,8 +2,8 @@ import unittest
 from collections import Counter
 from itertools import combinations
 
-from detector import valid_tc, valid_iban
-from veri_uret import generate, NAMES, TEMPLATES
+from metinkalkan.detection.detector import valid_tc, valid_iban
+from metinkalkan.evaluation.veri_uret import generate, NAMES, TEMPLATES
 
 
 class SyntheticDataTests(unittest.TestCase):

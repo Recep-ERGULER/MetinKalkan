@@ -2,7 +2,7 @@
 
 Bu kılavuz, MetinKalkan'ı yerel bilgisayarınızda kurmak, başlatmak ve ilk analizinizi gerçekleştirmek için gereken adımları açıklar. Uygulama Python ve Streamlit ile çalışır.
 
-Projenin özellikleri, çalışma yöntemi ve sınırlamaları için [README dosyasına](README.md) bakın.
+Projenin özellikleri, çalışma yöntemi ve sınırlamaları için [README dosyasına](../README.md) bakın.
 
 ## Gereksinimler
 
@@ -24,7 +24,7 @@ Projeyi ZIP olarak aldıysanız dosyaya sağ tıklayıp **Tümünü ayıkla** se
 
 VS Code kullanıyorsanız bu klasörü **Dosya → Klasör Aç** üzerinden seçin, ardından **Terminal → Yeni Terminal** ile bir terminal başlatın. VS Code kullanılması zorunlu değildir.
 
-**Bu kılavuzdaki tüm komutları, `app.py` ve `requirements.txt` dosyalarının bulunduğu klasörde çalıştırın.**
+**Bu kılavuzdaki tüm komutları, `requirements.txt` dosyasının bulunduğu proje kök klasöründe (`MetinKalkan`) çalıştırın.**
 
 ### 2. Python sürümünü kontrol edin
 
@@ -57,10 +57,10 @@ Komutlar doğrudan sanal ortamın Python yorumlayıcısını kullanır. Bu neden
 **Hibrit** modda kişi adlarını tespit etmek için aşağıdaki komutu çalıştırın:
 
 ```powershell
-.\.venv\Scripts\python.exe model_indir.py
+.\.venv\Scripts\python.exe scripts\model_indir.py
 ```
 
-Model, `models/turkish-ner` klasörüne indirilir. İndirilen sürüm `ner_model.py` içindeki `MODEL_REVISION` ile sabitlenmiştir; böylece her kurulumda aynı ağırlıklar alınır. İndirme başarısız olursa betik hata türünü ve mesajını da yazdırır. Betik, indirmenin ardından modeli yükler ve kurmaca bir metinle çıkarım kontrolü yapar. Terminalde **Model hazır** mesajının görünmesi, bu kontrolün tamamlandığını gösterir; örnek tespit sayısı doğruluk ölçüsü değildir.
+Model, `models/turkish-ner` klasörüne indirilir. İndirilen sürüm `src/metinkalkan/detection/ner_model.py` içindeki `MODEL_REVISION` ile sabitlenmiştir; böylece her kurulumda aynı ağırlıklar alınır. İndirme başarısız olursa betik hata türünü ve mesajını da yazdırır. Betik, indirmenin ardından modeli yükler ve kurmaca bir metinle çıkarım kontrolü yapar. Terminalde **Model hazır** mesajının görünmesi, bu kontrolün tamamlandığını gösterir; örnek tespit sayısı doğruluk ölçüsü değildir.
 
 Model ağırlıkları dağıtım paketine dahil değildir. Bu adım internet bağlantısı gerektirir ve kullanıcı metni göndermez. Başarılı indirme sonrasında her açılışta tekrarlanması gerekmez.
 
@@ -69,7 +69,7 @@ Yalnızca kural motorunu kullanacaksanız bu adımı atlayabilirsiniz; ayrıntı
 ### 5. Uygulamayı başlatın
 
 ```powershell
-.\.venv\Scripts\python.exe -m streamlit run app.py
+.\.venv\Scripts\python.exe -m streamlit run src/metinkalkan/app.py
 ```
 
 Tarayıcı otomatik açılmazsa [localhost:8501](http://localhost:8501) adresini ziyaret edin. Farklı bir port kullanıyorsanız terminalde gösterilen yerel adresi açın.
@@ -106,7 +106,7 @@ TXT sınırı **2 MB**, DOCX/PDF sınırı **10 MB**, metin sınırı **20.000 k
 Windows'ta `MetinKalkan` klasöründeki `baslat.bat` dosyasına çift tıklayın veya proje klasöründe şu komutu çalıştırın:
 
 ```powershell
-.\.venv\Scripts\python.exe -m streamlit run app.py
+.\.venv\Scripts\python.exe -m streamlit run src/metinkalkan/app.py
 ```
 
 `baslat.bat`, mevcut `.venv` ortamını kullanır; kurulumu kendisi gerçekleştirmez.
@@ -117,7 +117,7 @@ Yalnızca kural tabanlı analizi denemek için sanal ortam ve bağımlılık kur
 
 Bu mod; telefon, e-posta, T.C. kimlik numarası adayı ve TR IBAN tespiti yapar. **Kişi adlarını aramaz veya maskelemez.** Model indirmesini atlamak, `requirements.txt` kurulumunu atlamak anlamına gelmez.
 
-Daha sonra hibrit analize geçmek için `model_indir.py` komutunu çalıştırıp arayüzden **Hibrit** modunu seçin.
+Daha sonra hibrit analize geçmek için `scripts/model_indir.py` komutunu çalıştırıp arayüzden **Hibrit** modunu seçin.
 
 ## Sorun giderme
 
@@ -126,7 +126,7 @@ Daha sonra hibrit analize geçmek için `model_indir.py` komutunu çalıştırı
 | `py` veya Python 3.13 bulunamıyor | Python kurulumunu ve başlatıcıyı kontrol edin. Kurulumdan sonra terminali yeniden açın. |
 | `.venv\Scripts\python.exe` bulunamıyor | Doğru proje klasöründe olduğunuzu doğrulayın ve sanal ortam oluşturma adımını tamamlayın. |
 | `No module named streamlit` veya `transformers` | Bağımlılıkları `.venv\Scripts\python.exe -m pip install -r requirements.txt` komutuyla kurun; uygulamayı aynı yorumlayıcıyla başlatın. |
-| Kişi adı modeli bulunamıyor | Proje klasöründe `.venv\Scripts\python.exe model_indir.py` komutunu çalıştırın. |
+| Kişi adı modeli bulunamıyor | Proje klasöründe `.venv\Scripts\python.exe scripts\model_indir.py` komutunu çalıştırın. |
 | Model indirilemiyor | İnternet bağlantısını, Hugging Face erişimini ve boş disk alanını kontrol edin. Kesintiye uğrayan indirme için komutu yeniden çalıştırın. |
 | Analiz tamamlanamıyor | Arayüzdeki teknik hata ayrıntısını inceleyin. Modelle ilgili hatalarda bağımlılık kurulumunu ve model indirme adımını kontrol edin. |
 | Uygulama ilk analizde yavaş | Modelin ilk yüklenmesi zaman alabilir. Sonraki analizlerde model bellekte tutulur; işlem CPU üzerinde yapılır. |
@@ -138,7 +138,7 @@ Daha sonra hibrit analize geçmek için `model_indir.py` komutunu çalıştırı
 Uygulamayı farklı bir portta başlatın:
 
 ```powershell
-.\.venv\Scripts\python.exe -m streamlit run app.py --server.port 8502
+.\.venv\Scripts\python.exe -m streamlit run src/metinkalkan/app.py --server.port 8502
 ```
 
 Ardından [localhost:8502](http://localhost:8502) adresini açın.
@@ -151,13 +151,13 @@ Windows ortamında kullanılan Python serisiyle tutarlılık için Python 3.13 k
 python3 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python model_indir.py
-.venv/bin/python -m streamlit run app.py
+.venv/bin/python scripts/model_indir.py
+.venv/bin/python -m streamlit run src/metinkalkan/app.py
 ```
 
 `venv` modülü bulunamazsa işletim sisteminizin paket yöneticisi üzerinden kullandığınız Python sürümüne uygun sanal ortam desteğini kurun. Yalnızca kuralları kullanacaksanız model indirme komutunu atlayabilirsiniz.
 
-Sonraki açılışlarda `.venv/bin/python -m streamlit run app.py` komutu yeterlidir. `baslat.bat` yalnızca Windows içindir.
+Sonraki açılışlarda `.venv/bin/python -m streamlit run src/metinkalkan/app.py` komutu yeterlidir. `baslat.bat` yalnızca Windows içindir.
 
 ## Yerel çalışma ve gizlilik
 

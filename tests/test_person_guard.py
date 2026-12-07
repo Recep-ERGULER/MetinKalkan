@@ -6,8 +6,8 @@
 
 import unittest
 
-from detector import mask, resolve
-from person_guard import detect_people
+from metinkalkan.detection.detector import mask, resolve
+from metinkalkan.detection.person_guard import detect_people
 
 
 class PersonGuardTests(unittest.TestCase):

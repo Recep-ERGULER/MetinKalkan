@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "metinkalkan"
+version = "0.2.0"
+description = "Türkçe metinlerdeki kişisel bilgileri yerelde bulan ve maskeleyen Streamlit uygulaması"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "streamlit==1.65.0",
+    "transformers==4.57.6",
+    "torch>=2.6,<3",
+    "safetensors==0.8.0",
+    "huggingface-hub==0.36.2",
+    "pypdf==6.21.4",
+    "python-docx==1.2.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]

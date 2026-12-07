@@ -38,6 +38,10 @@ dist/
 /models/
 /data/
 /reports/
+/logs/
+
+# Yeniden yapılandırma öncesi alınan yerel yedekler
+/_yedek_*/
 
 # Günlükler ve geçici dosyalar
 *.log

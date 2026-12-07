@@ -10,7 +10,7 @@ from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 
 # Projenin kök dizinini dinamik olarak belirler. Bu sayede testler farklı 
-# çalışma dizinlerinden çalıştırıldığında da 'app.py' dosyasını doğru bulur.
+# çalışma dizinlerinden çalıştırıldığında da 'src/metinkalkan/app.py' dosyasını doğru bulur.
 ROOT=Path(__file__).resolve().parents[1]
 
 class AppTests(unittest.TestCase):
@@ -20,7 +20,7 @@ class AppTests(unittest.TestCase):
         Zaman aşımı (timeout) 30 saniye olarak ayarlanmıştır, böylece model 
         yükleme gibi uzun sürebilecek işlemlerin testi kilitlenmesi önlenir.
         """
-        return AppTest.from_file(str(ROOT/'app.py')).run(timeout=30)
+        return AppTest.from_file(str(ROOT/'src'/'metinkalkan'/'app.py')).run(timeout=30)
 
     def test_rule_flow_and_invalidation(self):
         """
@@ -63,7 +63,7 @@ class AppTests(unittest.TestCase):
         hata mesajı göstermesi ve eksik/hatalı bir maskeleme çıktısı vermemesi beklenir.
         """
         # load_ner fonksiyonunu taklit ederek (mock) kasıtlı olarak hata fırlat
-        with patch('ner_model.load_ner', side_effect=RuntimeError('unavailable')):
+        with patch('metinkalkan.detection.ner_model.load_ner', side_effect=RuntimeError('unavailable')):
             at=self.app()
             at.text_area[0].set_value('Ahmet Yılmaz: a@example.com').run()
             next(b for b in at.button if b.label=='Bilgileri tespit et ve maskele').click().run()
@@ -84,8 +84,8 @@ class AppTests(unittest.TestCase):
                        'score': 0.99}]
                        
         # Hem modelin yüklenmesini hem de tahmin üretmesini mock'la
-        with (patch('ner_model.load_ner', return_value=object()),
-              patch('ner_model.predict', return_value=prediction)):
+        with (patch('metinkalkan.detection.ner_model.load_ner', return_value=object()),
+              patch('metinkalkan.detection.ner_model.predict', return_value=prediction)):
             at = self.app()
             at.text_area[0].set_value(text).run()
             next(b for b in at.button
@@ -120,8 +120,8 @@ class AppTests(unittest.TestCase):
             'entity_group': 'PER', 'start': 2, 'end': 8, 'score': 0.90,
         }]
         
-        with (patch('ner_model.load_ner', return_value=object()),
-              patch('ner_model.predict', return_value=predictions)):
+        with (patch('metinkalkan.detection.ner_model.load_ner', return_value=object()),
+              patch('metinkalkan.detection.ner_model.predict', return_value=predictions)):
             at = self.app()
             at.text_area[0].set_value(text).run()
             next(b for b in at.button
@@ -154,7 +154,7 @@ class AppTests(unittest.TestCase):
         self.assertEqual(at.text_area[0].value,'')
 
     def test_upload_docx_pdf_and_reject_unreadable_without_losing_text(self):
-        from test_document_import import docx_bytes, pdf_bytes
+        from tests.test_document_import import docx_bytes, pdf_bytes
         at = self.app()
         at.sidebar.radio[0].set_value('Yalnızca kurallar').run()
         for filename, data, expected in (
@@ -220,8 +220,8 @@ class AppTests(unittest.TestCase):
             self.assertEqual(len(at.exception), 0)
 
     def test_undo_numbering_protects_edits_and_resets_on_new_analysis(self):
-        with (patch('ner_model.load_ner', return_value=object()),
-              patch('ner_model.predict', return_value=[])):
+        with (patch('metinkalkan.detection.ner_model.load_ner', return_value=object()),
+              patch('metinkalkan.detection.ner_model.predict', return_value=[])):
             at = self.app()
             at.text_area[0].set_value('Ad: Ahmet Yılmaz.').run()
             next(b for b in at.button if b.label == 'Bilgileri tespit et ve maskele').click().run()
@@ -240,8 +240,8 @@ class AppTests(unittest.TestCase):
             self.assertEqual(len(at.exception), 0)
 
     def test_numbered_people_update_selection_and_download(self):
-        with (patch('ner_model.load_ner', return_value=object()),
-              patch('ner_model.predict', return_value=[]),
+        with (patch('metinkalkan.detection.ner_model.load_ner', return_value=object()),
+              patch('metinkalkan.detection.ner_model.predict', return_value=[]),
               patch('streamlit.download_button', return_value=False) as download):
             at = self.app()
             at.text_area[0].set_value('Ad: Ahmet Yılmaz. Ad: Selin Aydın. Ahmet Yılmaz aradı.').run()

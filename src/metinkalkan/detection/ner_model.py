@@ -4,6 +4,8 @@
 import os
 from pathlib import Path
 
+from ..paths import MODELS_DIR
+
 # Hugging Face kütüphanesinin telemetri verisi göndermesini devre dışı bırakır.
 os.environ.setdefault('HF_HUB_DISABLE_TELEMETRY', '1')
 
@@ -15,7 +17,7 @@ MODEL_ID = 'savasy/bert-base-turkish-ner-cased'
 MODEL_REVISION = '7678083d645af39967e0ebe8213a6049deb6e2cc'
 
 # Model dosyalarının bilgisayarda saklandığı yerel klasör.
-MODEL_DIR = Path(__file__).resolve().parent / 'models' / 'turkish-ner'
+MODEL_DIR = MODELS_DIR / 'turkish-ner'
 
 
 def load_ner():

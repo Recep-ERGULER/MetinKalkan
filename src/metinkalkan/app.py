@@ -1,14 +1,22 @@
 import html
 import re
+import sys
 import time
+from pathlib import Path
 from uuid import uuid4
 
 import streamlit as st
 
-from detector import Entity, LABELS, MASK_LABELS, mask, numbered_person_labels
-from ner_model import load_ner, predict
-from person_guard import detect_entities
-from document_import import extract_document
+# Streamlit bu dosyayı paket olarak değil betik olarak çalıştırır; paket
+# içe aktarımlarının bulunabilmesi için src/ klasörü arama yoluna eklenir.
+_SRC_DIR = str(Path(__file__).resolve().parents[1])
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
+
+from metinkalkan.detection.detector import Entity, LABELS, MASK_LABELS, mask, numbered_person_labels  # noqa: E402
+from metinkalkan.detection.ner_model import load_ner, predict  # noqa: E402
+from metinkalkan.detection.person_guard import detect_entities  # noqa: E402
+from metinkalkan.documents.document_import import extract_document  # noqa: E402
 
 
 st.set_page_config(

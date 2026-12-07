@@ -5,6 +5,8 @@ import random
 import re
 from pathlib import Path
 
+from ..paths import DATA_DIR
+
 # Şablon aileleri ve ad havuzları bölümler arasında ayrıdır.
 TEMPLATES = {
  'train': ['Ben {PERSON}. Mailim {EMAIL}; telefonum {PHONE}.', 'Başvuran: {PERSON}\nİletişim: {EMAIL}', 'Lütfen {PERSON} ile {PHONE} üzerinden görüşün.', 'Kimlik no: {TC}. Ödeme hesabı: {IBAN}.', 'Teslimat için {PHONE} numarasını arayın.', 'E-posta adresimi {EMAIL} olarak güncelleyin.'],
@@ -151,7 +153,7 @@ def generate(count=3000, seed=42):
 
 if __name__=='__main__':
     # Komut satırından üretilecek örnek sayısı ve çıktı dosyası belirlenir.
-    parser=argparse.ArgumentParser(); parser.add_argument('--count',type=int,default=3000); parser.add_argument('--output',default='data/sentetik_baslangic.jsonl'); parser.add_argument('--seed', type=int, default=42); args=parser.parse_args()
+    parser=argparse.ArgumentParser(); parser.add_argument('--count',type=int,default=3000); parser.add_argument('--output',default=str(DATA_DIR / 'sentetik_baslangic.jsonl')); parser.add_argument('--seed', type=int, default=42); args=parser.parse_args()
 
     # Çok küçük veri kümelerinin oluşturulması engellenir.
     if args.count<20: parser.error('En az 20 örnek üretin.')

@@ -7,7 +7,7 @@ from docx.oxml import OxmlElement
 from pypdf import PdfWriter
 from pypdf.generic import DictionaryObject, NameObject, DecodedStreamObject
 
-from document_import import extract_document
+from metinkalkan.documents.document_import import extract_document
 
 
 # PDF örneklerini bellekte üret; testler dış dosyalara ve sistem fontlarına bağlı olmasın.

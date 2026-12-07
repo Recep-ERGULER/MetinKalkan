@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 # Değerlendirme sisteminin ana fonksiyonunu ve uygulamanın
 # ortak kişisel bilgi tespit fonksiyonunu içe aktarır.
-from degerlendir import main
-from person_guard import detect_entities
+from metinkalkan.evaluation.degerlendir import main
+from metinkalkan.detection.person_guard import detect_entities
 
 
 # Değerlendirme sistemi ile uygulamanın aynı tespit kurallarını
@@ -113,8 +113,8 @@ class EvaluationTests(unittest.TestCase):
                     "degerlendir.py", "--data", str(data),
                     "--mode", "hybrid", "--output", str(output),
                 ]),
-                patch("ner_model.load_ner", return_value=object()),
-                patch("ner_model.predict", return_value=predictions),
+                patch("metinkalkan.detection.ner_model.load_ner", return_value=object()),
+                patch("metinkalkan.detection.ner_model.predict", return_value=predictions),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
                 # Hibrit değerlendirme sistemi test verisiyle çalıştırılır.
@@ -167,8 +167,8 @@ class EvaluationTests(unittest.TestCase):
                     "--mode", "hybrid", "--threshold", "0.70",
                     "--output", str(output),
                 ]),
-                patch("ner_model.load_ner", return_value=object()),
-                patch("ner_model.predict", return_value=prediction),
+                patch("metinkalkan.detection.ner_model.load_ner", return_value=object()),
+                patch("metinkalkan.detection.ner_model.predict", return_value=prediction),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
                 main()

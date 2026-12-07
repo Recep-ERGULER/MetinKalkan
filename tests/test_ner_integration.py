@@ -3,9 +3,9 @@
 import os
 import unittest
 
-from detector import mask
-from ner_model import load_ner, predict
-from person_guard import detect_entities
+from metinkalkan.detection.detector import mask
+from metinkalkan.detection.ner_model import load_ner, predict
+from metinkalkan.detection.person_guard import detect_entities
 
 
 # Büyük yerel model normal test çalıştırmasına yük bindirmesin; açıkça etkinleştirilsin.

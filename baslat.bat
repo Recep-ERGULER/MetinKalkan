@@ -7,5 +7,5 @@ if not exist ".venv\Scripts\python.exe" (
  exit /b 1
 )
 REM Projeye ait yorumlayiciyi kullan; sistemdeki baska Python kurulumlarini secme.
-".venv\Scripts\python.exe" -m streamlit run app.py
+".venv\Scripts\python.exe" -m streamlit run src\metinkalkan\app.py
 pause

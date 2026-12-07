@@ -2,7 +2,7 @@
 import math
 import re
 
-from detector import (
+from .detector import (
     APOSTROPHES, Entity, LABELS, PERSON_WORD, detect_rules,
     normalize_person, resolve, strip_person_suffix,
 )

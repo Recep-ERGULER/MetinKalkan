@@ -3,7 +3,7 @@ import unittest
 
 # Kişisel bilgi tespiti, doğrulama, maskeleme ve NER çıktılarının
 # işlenmesinde kullanılan fonksiyonları içe aktarır.
-from detector import Entity, detect_rules, from_ner, mask, resolve, valid_iban, valid_tc, numbered_person_labels
+from metinkalkan.detection.detector import Entity, detect_rules, from_ner, mask, resolve, valid_iban, valid_tc, numbered_person_labels
 
 
 # Kural tabanlı kişisel bilgi tespit sisteminin doğruluğunu
