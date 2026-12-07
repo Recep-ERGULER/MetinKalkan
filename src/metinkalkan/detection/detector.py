@@ -172,7 +172,9 @@ NUMBERS = re.compile(
 
 COMPLETE_PHONE = re.compile(
     r"(?<![0-9])"
-    r"(?:(?:\+90|0090|90)[ .-]*|0)?"
+    # "(0212) ..." yazımında açılış parantezini de kapsa; kapanış
+    # parantezi yoksa parantezi metinde bırak.
+    r"(?:(?:\+90|0090|90)[ .-]*|\((?=0[2-5][0-9]{2}\))0|0)?"
     r"\(?[2-5][0-9]{2}\)?"
     r"[ .-]*[0-9]{3}"
     r"[ .-]*[0-9]{2}"

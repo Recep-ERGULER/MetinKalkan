@@ -64,6 +64,17 @@ class DetectorTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertEqual(mask(value, self.detect(value)), '[TELEFON]')
 
+    def test_parenthesized_area_code_keeps_parentheses_balanced(self):
+        # "(0212)" yazımında açılış parantezi maskenin dışında kalmamalı;
+        # kapanışı olmayan bir parantez ise metne ait olduğu için korunur.
+        for text, expected in (
+            ('(0212) 555 12 34', '[TELEFON]'),
+            ('Tel: (0532) 111 22 33.', 'Tel: [TELEFON].'),
+            ('Not (0555 123 45 67 yeni numara)', 'Not ([TELEFON] yeni numara)'),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(mask(text, self.detect(text)), expected)
+
     def test_phone_followed_by_another_number(self):
         # Telefon numarasından sonra gelen yıl veya diğer sayıların
         # yanlışlıkla telefon numarasına dahil edilmesini kontrol eder.
