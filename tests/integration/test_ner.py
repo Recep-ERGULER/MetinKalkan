@@ -1,5 +1,3 @@
-"""Yerel gerçek model testleri: METINKALKAN_TEST_NER=1 ile etkinleştirilir."""
-
 import os
 import tempfile
 import unittest
