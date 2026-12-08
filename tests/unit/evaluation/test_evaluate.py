@@ -11,7 +11,12 @@ from metinkalkan.detection.person_guard import detect_entities
 
 # Değerlendirme sisteminin ana fonksiyonunu ve uygulamanın
 # ortak kişisel bilgi tespit fonksiyonunu içe aktarır.
-from metinkalkan.evaluation.evaluate import main
+from metinkalkan.evaluation.evaluate import (
+    document_record,
+    main,
+    overlap_true_positives,
+    privacy_summary,
+)
 
 
 # Değerlendirme sistemi ile uygulamanın aynı tespit kurallarını
@@ -303,6 +308,75 @@ class EvaluationTests(unittest.TestCase):
             # Geçersiz T.C. kimlik numarası adayının yanlış pozitif
             # olarak tespit edilmediği kontrol edilir.
             self.assertEqual(report['per_label']['TC']['fp'], 0)
+
+
+class PrivacyMetricTests(unittest.TestCase):
+    # Ad soyadın yalnızca bir kısmı maskelenince kalan karakterler sızıntı sayılmalı.
+    def test_partial_person_counts_leaked_characters_and_partial_match(self):
+        text = 'Ben Ahmet Yılmaz, tel 0532 123 45 67.'
+        gold = {(4, 16, 'PERSON'), (22, 36, 'PHONE')}
+        pred = {(4, 9, 'PERSON'), (22, 36, 'PHONE'), (0, 3, 'PERSON')}
+        record = document_record(text, gold, pred, ['PERSON', 'PHONE'], {'phenomenon': 'tek_ad'})
+        # "Yılmaz" maskelenmedi; telefon boşlukları sayılmaz.
+        self.assertEqual(record['leaked_chars'], 6)
+        self.assertEqual(record['gold_chars'], 22)
+        # "Ben" kişisel bilgi değil ama maskelendi.
+        self.assertEqual(record['over_masked_chars'], 3)
+        self.assertEqual(record['exact'], (1, 2, 1))
+        self.assertEqual(record['partial'], (2, 1, 0))
+        summary = privacy_summary([record])
+        self.assertEqual(summary['leak_rate'], round(6 / 22, 4))
+        self.assertEqual(summary['docs_with_leak'], 1)
+
+    # Farklı etiketli çakışma kısmi eşleşme sayılmamalı; bir tahmin iki altın aralığı eşleyemez.
+    def test_overlap_requires_same_label_and_is_one_to_one(self):
+        gold = {(0, 5, 'PERSON'), (6, 11, 'PERSON')}
+        self.assertEqual(overlap_true_positives(gold, {(0, 11, 'PERSON')}), 1)
+        self.assertEqual(overlap_true_positives(gold, {(0, 5, 'PHONE')}), 0)
+
+    # Kapsam dışı sınıfların kaçırılması sızıntı oranını etkilememeli.
+    def test_leak_rate_uses_only_scope_labels(self):
+        text = 'Ahmet 0532 123 45 67'
+        record = document_record(text, {(0, 5, 'PERSON'), (6, 20, 'PHONE')}, {(6, 20, 'PHONE')}, ['PHONE'], {})
+        self.assertEqual(record['leaked_chars'], 0)
+        self.assertEqual(record['over_masked_chars'], 0)
+
+    # Olgu alanı olan veride rapor grup bazında özet ve güven aralığı içermeli.
+    def test_report_includes_privacy_groups_and_bootstrap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data = Path(directory) / 'data.jsonl'
+            output = Path(directory) / 'report.json'
+            rows = [
+                {
+                    'split': 'dev',
+                    'phenomenon': 'telefon_bicim',
+                    'genre': 'mesaj',
+                    'text': 'Tel: 0532 123 45 67',
+                    'entities': [{'start': 5, 'end': 19, 'label': 'PHONE'}],
+                },
+                {
+                    'split': 'dev',
+                    'phenomenon': 'negatif',
+                    'genre': 'haber',
+                    'text': 'Bugün hava güzel.',
+                    'entities': [],
+                },
+            ]
+            data.write_text('\n'.join(json.dumps(row, ensure_ascii=False) for row in rows), encoding='utf-8')
+            base = ['evaluate.py', '--data', str(data), '--split', 'dev', '--mode', 'rules', '--output', str(output)]
+            with patch('sys.argv', base + ['--bootstrap', '50']), contextlib.redirect_stdout(io.StringIO()):
+                main()
+            report = json.loads(output.read_text(encoding='utf-8'))
+            self.assertEqual(report['privacy']['leak_rate'], 0.0)
+            self.assertEqual(report['privacy']['over_mask_rate'], 0.0)
+            self.assertEqual(report['partial_in_scope']['f1'], 1.0)
+            self.assertEqual(set(report['by_group']['phenomenon']), {'telefon_bicim', 'negatif'})
+            self.assertEqual(report['by_group']['genre']['mesaj']['exact_in_scope']['tp'], 1)
+            self.assertEqual(report['bootstrap_95']['rounds'], 50)
+            self.assertEqual(report['bootstrap_95']['leak_rate'], [0.0, 0.0])
+            with patch('sys.argv', base + ['--bootstrap', '0']), contextlib.redirect_stdout(io.StringIO()):
+                main()
+            self.assertIsNone(json.loads(output.read_text(encoding='utf-8'))['bootstrap_95'])
 
 
 # Dosya doğrudan çalıştırıldığında tanımlanan birim testleri başlatılır.

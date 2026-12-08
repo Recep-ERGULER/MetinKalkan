@@ -72,4 +72,25 @@ metinkalkan-evaluate --data data/sentetik_v2.jsonl --split dev --mode hybrid --e
 - Destek sayısı sıfır olan sınıflarda metrik değeri `0` gösterilir.
 - Kural tabanlı tespitler için model puanı veya yapay bir “%100 güven” değeri üretilmez.
 
+### Mahremiyet metrikleri
+
+Tam aralık eşleşmesi, kişisel bilginin ne kadarının açıkta kaldığını göstermez. Örneğin "Ahmet Yılmaz" yerine yalnızca "Ahmet" maskelenirse tam eşleşmede hem kaçırma hem yanlış tespit sayılır, ama asıl sorun "Yılmaz"ın açıkta kalmasıdır. Rapordaki ek alanlar:
+
+- `privacy.leak_rate`: Kapsamdaki kişisel bilgi karakterlerinden maskelenmeden kalanların oranı (boşluklar sayılmaz, maske etiketi önemsenmez). **Ana mahremiyet ölçütüdür; düşük olan iyidir.**
+- `privacy.over_mask_rate`: Kişisel bilgi olmayan karakterlerden gereksiz maskelenenlerin oranı. Metnin okunabilirliğini gösterir.
+- `privacy.docs_with_leak_rate`: Kişisel bilgi içeren örneklerden en az bir karakteri sızanların oranı.
+- `partial_in_scope`: Aynı sınıfta çakışan aralıkları doğru sayan kısmi eşleşme. Tam eşleşmeyle arasındaki fark sınır kaymalarından gelir.
+- `by_group`: Veride `phenomenon` (olgu) veya `genre` (metin türü) alanı varsa her grup için ayrı özet.
+- `bootstrap_95`: Örnekler yeniden örneklenerek hesaplanan %95 güven aralığı (`micro_in_scope` F1 ve sızıntı oranı). İki sürümün aralıkları büyük ölçüde örtüşüyorsa fark anlamlı olmayabilir. `--bootstrap 0` kapatır.
+
+### Zorluk seti
+
+`data/zorluk_v1.jsonl`, belirli zayıflıkları hedefleyen 309 elle yazılmış kurmaca örnek içerir (19 olgu: küçük harf, tamamı büyük harf, tek ad, unvan/hitap, ad olan sıradan sözcükler, kayıt numaraları vb.). Tüm örnekler `dev` bölümündedir. Etiketleme kuralları: [etiketleme.md](etiketleme.md).
+
+```powershell
+metinkalkan-evaluate --data data/zorluk_v1.jsonl --split dev --mode rules --output reports/zorluk_rules.json
+metinkalkan-evaluate --data data/zorluk_v1.jsonl --split dev --mode ner --output reports/zorluk_ner.json
+metinkalkan-evaluate --data data/zorluk_v1.jsonl --split dev --mode hybrid --output reports/zorluk_hybrid.json
+```
+
 Akademik değerlendirme; daha çeşitli şablonlar, yazım hataları, Türkçe ekler, geçerli/geçersiz kontrol basamakları, yanıltıcı sayı dizileri ve bağımsız olarak elle etiketlenmiş kurmaca metinlerle genişletilmelidir. Eşik doğrulama bölümünde seçilmeli; test bölümü eşik ayarlamak için kullanılmamalıdır. Ek eğitim yapılacaksa yalnızca eğitim bölümü kullanılmalıdır.

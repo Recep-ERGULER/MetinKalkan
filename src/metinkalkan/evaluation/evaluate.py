@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import random
 import time
 from pathlib import Path
 
@@ -41,6 +42,110 @@ def metrics(tp, fp, fn):
     }
 
 
+def char_positions(text, spans):
+    """Aralıklardaki boşluk dışı karakter konumları; sızıntı etiketten bağımsız ölçülür."""
+    return {i for begin, end, _ in spans for i in range(begin, end) if not text[i].isspace()}
+
+
+def overlap_true_positives(gold, pred):
+    """Aynı etiketli, çakışan aralıkları bire bir eşler (kısmi eşleşme)."""
+    used = set()
+    tp = 0
+    for g in sorted(gold):
+        for p in sorted(pred):
+            if p not in used and p[2] == g[2] and p[0] < g[1] and g[0] < p[1]:
+                used.add(p)
+                tp += 1
+                break
+    return tp
+
+
+def document_record(text, gold, pred, scope, row):
+    """Bir örneğin mahremiyet ve eşleşme sayaçları; metnin kendisi saklanmaz."""
+    gold_scope = {e for e in gold if e[2] in scope}
+    pred_scope = {e for e in pred if e[2] in scope}
+    gold_chars = char_positions(text, gold_scope)
+    all_gold_chars = char_positions(text, gold)
+    pred_chars = char_positions(text, pred)
+    non_pii = sum(1 for i, char in enumerate(text) if not char.isspace() and i not in all_gold_chars)
+    partial_tp = overlap_true_positives(gold_scope, pred_scope)
+    exact_tp = len(gold_scope & pred_scope)
+    return {
+        'groups': {key: str(row[key]) for key in ('phenomenon', 'genre') if key in row},
+        'gold_chars': len(gold_chars),
+        'leaked_chars': len(gold_chars - pred_chars),
+        'non_pii_chars': non_pii,
+        'over_masked_chars': len(pred_chars - all_gold_chars),
+        'exact': (exact_tp, len(pred_scope) - exact_tp, len(gold_scope) - exact_tp),
+        'partial': (partial_tp, len(pred_scope) - partial_tp, len(gold_scope) - partial_tp),
+    }
+
+
+def privacy_summary(docs):
+    """Karakter düzeyinde sızıntı ve aşırı maskeleme oranları."""
+    gold = sum(d['gold_chars'] for d in docs)
+    leaked = sum(d['leaked_chars'] for d in docs)
+    non_pii = sum(d['non_pii_chars'] for d in docs)
+    over = sum(d['over_masked_chars'] for d in docs)
+    with_pii = [d for d in docs if d['gold_chars']]
+    leaking = sum(1 for d in with_pii if d['leaked_chars'])
+    return {
+        # Kişisel bilgi karakterlerinin maskelenmeden kalan oranı; düşük olan iyidir.
+        'leak_rate': round(leaked / gold, 4) if gold else 0.0,
+        # Kişisel bilgi olmayan karakterlerin gereksiz maskelenen oranı; düşük olan iyidir.
+        'over_mask_rate': round(over / non_pii, 4) if non_pii else 0.0,
+        # Kişisel bilgi içeren belgelerden en az bir karakteri sızanların oranı.
+        'docs_with_leak_rate': round(leaking / len(with_pii), 4) if with_pii else 0.0,
+        'gold_chars': gold,
+        'leaked_chars': leaked,
+        'over_masked_chars': over,
+        'docs_with_pii': len(with_pii),
+        'docs_with_leak': leaking,
+    }
+
+
+def summarize(docs):
+    exact = [sum(d['exact'][i] for d in docs) for i in range(3)]
+    partial = [sum(d['partial'][i] for d in docs) for i in range(3)]
+    return {
+        'samples': len(docs),
+        'exact_in_scope': metrics(*exact),
+        'partial_in_scope': metrics(*partial),
+        **privacy_summary(docs),
+    }
+
+
+def group_report(docs):
+    """Olgu ve metin türü alanı olan verilerde her grup için ayrı özet."""
+    result = {}
+    for key in ('phenomenon', 'genre'):
+        groups = {}
+        for d in docs:
+            if key in d['groups']:
+                groups.setdefault(d['groups'][key], []).append(d)
+        if groups:
+            result[key] = {name: summarize(items) for name, items in sorted(groups.items())}
+    return result
+
+
+def bootstrap_interval(docs, statistic, rounds, seed=0):
+    """Örnekleri yeniden örnekleyerek %95 güven aralığı verir."""
+    rng = random.Random(seed)
+    values = sorted(statistic([docs[rng.randrange(len(docs))] for _ in docs]) for _ in range(rounds))
+    return [round(values[int(rounds * 0.025)], 4), round(values[max(0, int(rounds * 0.975) - 1)], 4)]
+
+
+def bootstrap_report(docs, rounds):
+    """Küçük veri setlerinde iki sürüm arasındaki farkın anlamlı olup olmadığını gösterir."""
+    if not rounds:
+        return None
+    return {
+        'rounds': rounds,
+        'micro_in_scope_f1': bootstrap_interval(docs, lambda ds: summarize(ds)['exact_in_scope']['f1'], rounds),
+        'leak_rate': bootstrap_interval(docs, lambda ds: privacy_summary(ds)['leak_rate'], rounds),
+    }
+
+
 def main():
     # Değerlendirme sırasında kullanılacak komut satırı
     # parametreleri ve varsayılan değerler tanımlanır.
@@ -71,9 +176,15 @@ def main():
         '--include-error-text', action='store_true', help='Hatalı örneklerin özgün metinlerini de rapora ekle.'
     )
 
+    parser.add_argument(
+        '--bootstrap', type=int, default=1000, help='Güven aralığı için yeniden örnekleme sayısı; 0 kapatır.'
+    )
+
     args = parser.parse_args()
     if args.error_limit < 0:
         parser.error('Hata örneği sınırı negatif olamaz.')
+    if args.bootstrap < 0:
+        parser.error('Yeniden örnekleme sayısı negatif olamaz.')
 
     # Güven eşiğinin geçerli olabilecek 0-1 aralığında
     # bulunduğu doğrulanır.
@@ -106,6 +217,8 @@ def main():
     error_samples = []
     # Ayrıntı sınırı yalnızca saklanan örnekleri kısıtlar; toplam hata sayısı tüm veriyi kapsar.
     error_samples_total = 0
+    # Örnek başına mahremiyet sayaçları; özgün metin saklanmaz.
+    docs = []
     # Kapsam bilgisi raporu yorumlamak içindir; altın etiketleri veya sayaçları filtrelemez.
     scope = (
         ['PERSON']
@@ -158,6 +271,7 @@ def main():
         # Sistemin tahmin ettiği kişisel bilgi aralıkları
         # başlangıç, bitiş ve etiket bilgileriyle kümeye dönüştürülür.
         pred = {(e.start, e.end, e.label) for e in entities}
+        docs.append(document_record(text, gold, pred, scope, row))
 
         # Tam konum veya etiket farkı iki yönde raporlanır: kaçırılan ve beklenmedik tespit.
         if gold != pred:
@@ -235,6 +349,13 @@ def main():
         # Yalnızca seçilen modun aradığı sınıflar; kapsam dışı altın etiketler FN sayılmaz.
         'micro_in_scope': metrics(*[sum(stats[label][i] for label in scope) for i in range(3)]),
         'per_label': {k: metrics(*v) for k, v in stats.items()},
+        # Çakışan ve aynı etiketli aralıkları doğru sayar; sınır kaymasını kaçırmadan ayırır.
+        'partial_in_scope': summarize(docs)['partial_in_scope'],
+        # Mahremiyet odaklı ana ölçüt: maskelenmeden kalan kişisel bilgi karakterleri.
+        'privacy': privacy_summary(docs),
+        # Veride olgu (phenomenon) veya metin türü (genre) alanı varsa grup bazında özet.
+        'by_group': group_report(docs),
+        'bootstrap_95': bootstrap_report(docs, args.bootstrap),
     }
 
     # Rapor klasörü oluşturulur ve değerlendirme sonuçları

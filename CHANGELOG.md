@@ -16,6 +16,9 @@ sürüm numaraları [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallar
 - README kısaltıldı; ayrıntılar `docs/` altındaki kurulum, kullanım, mimari ve değerlendirme belgelerine taşındı.
 
 ### Eklendi
+- Değerlendirmeye mahremiyet metrikleri: karakter düzeyinde sızıntı ve aşırı maskeleme oranı,
+  kısmi eşleşme, olgu/metin türü bazında özet ve bootstrap güven aralığı (`--bootstrap`).
+- `data/zorluk_v1.jsonl` zorluk seti (309 örnek, 19 olgu) ve `docs/etiketleme.md` etiketleme kılavuzu.
 - `METINKALKAN_HOME` ortam değişkeniyle model/veri/rapor klasörlerinin konumunu değiştirme.
 - `metinkalkan` komutu gizlilik ayarlarını (127.0.0.1, telemetri kapalı, 10 MB sınır) çalışma dizininden
   bağımsız olarak uygular.

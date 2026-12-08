@@ -36,7 +36,9 @@ dist/
 # Yerel model ağırlıkları, veri setleri ve üretilen raporlar
 # Bu klasörler kurulum ve değerlendirme sırasında yerel olarak kullanılır.
 /models/
-/data/
+/data/*
+# Elle yazılmış zorluk setleri sürümlenir; üretilen veri yerel kalır.
+!/data/zorluk_*.jsonl
 /reports/
 /logs/
 
