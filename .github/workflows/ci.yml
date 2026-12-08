@@ -37,4 +37,7 @@ jobs:
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -e ".[dev]"
       # Gerçek model testleri (METINKALKAN_TEST_NER=1) büyük indirme gerektirdiği için CI'da atlanır.
+      # Tür denetimi (VS Code Pylance ile aynı motor); bir işletim sisteminde yeterli.
+      - if: runner.os == 'Linux'
+        run: pyright
       - run: pytest --cov --cov-report=term-missing

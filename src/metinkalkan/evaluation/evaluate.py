@@ -8,6 +8,10 @@ from pathlib import Path
 
 from ..config import DATA_DIR, REPORTS_DIR
 
+# Modül hafiftir; ağır transformers içe aktarımı yalnızca load_ner() çağrılınca yapılır.
+# Fonksiyonlar modül üzerinden çağrılır ki testlerde taklit edilebilsin.
+from ..detection import ner_model
+
 # Kişisel bilgi etiketlerini, NER tahmin dönüştürücüsünü
 # ve çakışan tespitleri düzenleyen fonksiyonu içe aktarır.
 from ..detection.detector import LABELS, from_ner, resolve
@@ -93,9 +97,7 @@ def main():
     # Rules modunda model yüklenmeden kural tabanlı tespit yapılır.
     ner = None
     if args.mode != 'rules':
-        from ..detection.ner_model import load_ner, predict
-
-        ner = load_ner()
+        ner = ner_model.load_ner()
 
     # Her kişisel bilgi türü için TP, FP ve FN sayaçları oluşturulur.
     # Değerlendirme süresini ölçmek için başlangıç zamanı kaydedilir.
@@ -130,7 +132,7 @@ def main():
         # çakışan karakter aralıkları düzenlenir.
         if args.mode == 'ner':
             entities = resolve(
-                from_ner(text, predict(ner, text), args.threshold),
+                from_ner(text, ner_model.predict(ner, text), args.threshold),
                 len(text),
             )
 
@@ -141,7 +143,7 @@ def main():
 
             # Model yüklenmişse metin için NER tahminleri oluşturulur.
             # Rules modunda tahmin kullanılmaz.
-            predictions = predict(ner, text) if ner is not None else None
+            predictions = ner_model.predict(ner, text) if ner is not None else None
 
             # Kural tabanlı ve gerektiğinde NER destekli tespitler
             # ortak işleme hattı üzerinden gerçekleştirilir.

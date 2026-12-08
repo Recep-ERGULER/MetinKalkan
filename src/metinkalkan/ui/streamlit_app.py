@@ -211,9 +211,12 @@ with st.expander('TXT, DOCX veya PDF dosyasından metin yükle', expanded=True):
         "Görsellerdeki yazılar ve taranmış PDF'ler için OCR desteği yoktur."
     )
 
-    if st.button(
-        'Dosyadaki metni aktar',
-        disabled=uploaded is None,
+    if (
+        st.button(
+            'Dosyadaki metni aktar',
+            disabled=uploaded is None,
+        )
+        and uploaded is not None
     ):
         try:
             # Okuma ve doğrulama tamamlanmadan mevcut metni veya sonucu değiştirme.

@@ -30,6 +30,7 @@ dev = [
     "pytest-cov>=5",
     "ruff>=0.8",
     "pre-commit>=4",
+    "pyright>=1.1.400",
 ]
 
 [project.scripts]
@@ -71,3 +72,11 @@ known-first-party = ["metinkalkan", "tests"]
 
 [tool.ruff.format]
 quote-style = "single"
+
+# --- Tür denetimi (VS Code Pylance ile aynı motor) ---------------------------
+[tool.pyright]
+include = ["src", "tests"]
+venvPath = "."
+venv = ".venv"
+extraPaths = ["src"]
+pythonVersion = "3.11"

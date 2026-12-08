@@ -4,6 +4,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 from metinkalkan.detection.detector import mask
@@ -14,6 +15,9 @@ from metinkalkan.detection.person_guard import detect_entities
 # Büyük yerel model normal test çalıştırmasına yük bindirmesin; açıkça etkinleştirilsin.
 @unittest.skipUnless(os.environ.get('METINKALKAN_TEST_NER') == '1', 'Gerçek model testi isteğe bağlıdır.')
 class RealModelTests(unittest.TestCase):
+    # transformers pipeline türleri çok geniş tanımlı; testte dinamik nesne olarak ele al.
+    ner: Any
+
     # Ağırlıkları sınıf başına bir kez yükle; iki senaryo aynı yerel modeli paylaşsın.
     @classmethod
     def setUpClass(cls):
@@ -32,7 +36,7 @@ class RealModelTests(unittest.TestCase):
         tokens = self.ner.tokenizer(text, truncation=False, add_special_tokens=False)['input_ids']
         # Örnek gerçekten birden fazla pencereyi aşmalı; kısa metin bu regresyonu yakalayamaz.
         self.assertGreater(len(tokens), 2 * self.ner.tokenizer.model_max_length)
-        predictions = predict(self.ner, text)
+        predictions: Any = predict(self.ner, text)
         for name, start in ((first, 0), (last, text.rindex(last))):
             with self.subTest(name=name):
                 self.assertTrue(

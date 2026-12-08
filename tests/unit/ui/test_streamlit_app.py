@@ -49,10 +49,10 @@ class AppTests(unittest.TestCase):
         self.assertEqual(len(at.text_area), 2)
 
         # Çıktı metninde kural tabanlı maskelemelerin doğru yapıldığını kontrol et
-        self.assertIn('[E-POSTA]', at.text_area[1].value)
-        self.assertIn('[TELEFON]', at.text_area[1].value)
+        self.assertIn('[E-POSTA]', at.text_area[1].value or '')
+        self.assertIn('[TELEFON]', at.text_area[1].value or '')
         # Sadece kural tabanlı çalıştığı için isim maskelenmeden kalmalıdır
-        self.assertIn('Ahmet Yılmaz', at.text_area[1].value)
+        self.assertIn('Ahmet Yılmaz', at.text_area[1].value or '')
 
         # Kullanıcı metni değiştirdiğinde eski sonucun kaybolduğunu doğrula
         at.text_area[0].set_value('Yeni metin').run()
@@ -155,7 +155,7 @@ class AppTests(unittest.TestCase):
         at = self.app()
         # Örnek metin yükleme butonuna tıkla ve metnin text_area'ya dolduğunu doğrula
         next(b for b in at.button if b.label == 'Kurmaca örneği yükle').click().run()
-        self.assertIn('Ahmet', at.text_area[0].value)
+        self.assertIn('Ahmet', at.text_area[0].value or '')
 
         # Temizle butonuna tıkla ve girdinin boş bir string'e döndüğünü doğrula
         next(b for b in at.button if b.label == 'Metni ve sonucu temizle').click().run()
@@ -172,9 +172,9 @@ class AppTests(unittest.TestCase):
         ):
             at.file_uploader[0].set_value((filename, data, 'application/octet-stream')).run()
             next(b for b in at.button if b.label == 'Dosyadaki metni aktar').click().run()
-            self.assertIn(expected, at.text_area[0].value)
+            self.assertIn(expected, at.text_area[0].value or '')
             next(b for b in at.button if b.label == 'Bilgileri tespit et ve maskele').click().run()
-            self.assertIn('[E-POSTA]', at.text_area[1].value)
+            self.assertIn('[E-POSTA]', at.text_area[1].value or '')
         original = at.text_area[0].value
         at.file_uploader[0].set_value(('empty.pdf', pdf_bytes(['']), 'application/pdf')).run()
         next(b for b in at.button if b.label == 'Dosyadaki metni aktar').click().run()
@@ -333,7 +333,7 @@ class AppTests(unittest.TestCase):
         at.file_uploader[0].set_value(upload).run()
         next(b for b in at.button if b.label == 'Dosyadaki metni aktar').click().run()
         next(b for b in at.button if b.label == 'Bilgileri tespit et ve maskele').click().run()
-        self.assertIn('[E-POSTA]', at.text_area[1].value)
+        self.assertIn('[E-POSTA]', at.text_area[1].value or '')
         at.text_area[1].set_value('Elle düzenlenen çıktı').run()
 
         next(b for b in at.button if b.label == 'Metni ve sonucu temizle').click().run()

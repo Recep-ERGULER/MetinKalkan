@@ -21,6 +21,7 @@ sürüm numaraları [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallar
   bağımsız olarak uygular.
 - ruff (lint + biçimlendirme), pre-commit kancaları ve GitHub Actions CI (Ubuntu + Windows, Python 3.11 ve 3.13).
 - `.gitattributes` ile satır sonları sabitlendi.
+- pyright tür denetimi (`[tool.pyright]`); VS Code Pylance artık `.venv` ve `src/` klasörünü doğru bulur.
 
 ### Düzeltildi
 - Parantezli alan kodlarında açılış parantezi de maskeleniyor.

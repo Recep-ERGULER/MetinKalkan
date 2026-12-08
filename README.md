@@ -103,7 +103,7 @@ Sanal ortam etkin değilse komutları `.\.venv\Scripts\` önekiyle çalıştır�
 ## Geliştirme
 
 ```powershell
-# Geliştirme araçlarıyla kurulum (pytest, ruff, pre-commit)
+# Geliştirme araçlarıyla kurulum (pytest, ruff, pyright, pre-commit)
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .\.venv\Scripts\pre-commit.exe install     # her commit öncesi otomatik kontrol
 
@@ -112,6 +112,7 @@ Sanal ortam etkin değilse komutları `.\.venv\Scripts\` önekiyle çalıştır�
 .\.venv\Scripts\pytest.exe --cov           # kapsam raporuyla
 .\.venv\Scripts\ruff.exe check .           # lint
 .\.venv\Scripts\ruff.exe format .          # biçimlendirme
+.\.venv\Scripts\pyright.exe                # tür denetimi (VS Code Sorunlar paneliyle aynı)
 ```
 
 Gerçek model testleri varsayılan olarak atlanır; model indirildikten sonra `METINKALKAN_TEST_NER=1` ortam değişkeniyle etkinleştirilir (ayrıntı: [docs/degerlendirme.md](docs/degerlendirme.md)). Her push ve pull request'te aynı kontroller GitHub Actions üzerinde çalışır.

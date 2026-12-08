@@ -49,7 +49,8 @@ def read_docx(data):
                             yield from blocks(cell)
 
     # Desteklenmeyen metin bölgelerini sessizce atlama.
-    for part in document.part.package.parts:
+    package = document.part.package
+    for part in package.parts if package is not None else ():
         element = getattr(part, 'element', None)
         if element is not None and element.xpath('.//w:txbxContent | .//w:footnoteReference | .//w:endnoteReference'):
             raise ValueError(
