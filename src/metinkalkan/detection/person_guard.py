@@ -91,6 +91,20 @@ def excluded_name_word(word):
     return fold(strip_person_suffix(word)) in NAME_EXCLUSIONS
 
 
+# Etiketleme kılavuzuna göre unvan ve hitaplar ad aralığına dahil değildir.
+# Bey/Hanım/Hoca ad ile birlikte apostrofsuz çekimlenebildiği için
+# ("hocaya", "Hanımın") ekli biçimleri de kapsanır.
+TITLE_WORD = re.compile(
+    r'(?:sayın|sn|dr|av|prof|doç|doc|uzm|op|yrd|arş|öğr|bay|bayan|dear|mr|mrs|ms'
+    r'|(?:bey|hanım)(?:efendi)?(?:[ei]|[ae]|[ıi]n|l[ae]|d[ae]n|[ıi]m)?'
+    r'|hoca(?:m|mız|ya|yı|nın|dan|yla|sı)?)'
+)
+
+
+def title_word(word):
+    return bool(TITLE_WORD.fullmatch(fold(strip_person_suffix(word))))
+
+
 def find_person_repeats(text, entities):
     """Tam ad tekrarlarını ve kişi bağlamındaki kısa tekrarları bulur."""
 
@@ -355,13 +369,13 @@ def detect_people(text, predictions, threshold=0.50):
         # Böylece eksik veya ek içeren aralıklar düzenlenebilir.
         start, end = normalize_person(text, start, end)
 
-        # Modelin isimle birlikte seçtiği bağlaç/zarf ve dış tırnakları ayır.
+        # Modelin isimle birlikte seçtiği bağlaç/zarf, unvan/hitap ve dış tırnakları ayır.
         tokens = list(re.finditer(WORD, text[start:end]))
 
-        while tokens and excluded_name_word(tokens[0].group()):
+        while tokens and (excluded_name_word(tokens[0].group()) or title_word(tokens[0].group())):
             tokens.pop(0)
 
-        while tokens and excluded_name_word(tokens[-1].group()):
+        while tokens and (excluded_name_word(tokens[-1].group()) or title_word(tokens[-1].group())):
             tokens.pop()
 
         # Model "Ahmet tekrar"ı tek kişi sayabilir. Küçük harfli zarfı

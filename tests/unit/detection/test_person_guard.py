@@ -284,6 +284,31 @@ class PersonGuardTests(unittest.TestCase):
         }
         self.assertEqual(self.masked(text, [prediction]), "'[AD SOYAD]' isimli danışman")
 
+    def test_titles_are_trimmed_from_model_spans(self):
+        # Etiketleme kılavuzu: unvan ve hitap ad aralığına dahil değildir.
+        # Model aralığa unvanı katsa da yalnızca ad maskelenmelidir. Adlar kurmacadır.
+        cases = [
+            ('Sayın Deniz Kaya geldi.', 'Sayın Deniz Kaya', 'Sayın [AD SOYAD] geldi.'),
+            ('Sn. Deniz Kaya geldi.', 'Sn. Deniz Kaya', 'Sn. [AD SOYAD] geldi.'),
+            ('VEKİL: AV. DENİZ KAYA', 'AV. DENİZ KAYA', 'VEKİL: AV. [AD SOYAD]'),
+            ('SAYIN DENİZ KAYA', 'SAYIN DENİZ KAYA', 'SAYIN [AD SOYAD]'),
+            ('Prof. Dr. Deniz Kaya konuştu.', 'Prof. Dr. Deniz Kaya', 'Prof. Dr. [AD SOYAD] konuştu.'),
+            ('Deniz Kaya Bey ile görüştüm.', 'Deniz Kaya Bey', '[AD SOYAD] Bey ile görüştüm.'),
+            ('Deniz Hanım dosyayı bekliyor.', 'Deniz Hanım', '[AD SOYAD] Hanım dosyayı bekliyor.'),
+            ('dosyayı deniz kaya hocaya ilettim', 'deniz kaya hocaya', 'dosyayı [AD SOYAD] hocaya ilettim'),
+            ('Dear Deniz Kaya, merhaba.', 'Dear Deniz Kaya', 'Dear [AD SOYAD], merhaba.'),
+        ]
+        for text, span, expected in cases:
+            with self.subTest(text=text):
+                start = text.index(span)
+                prediction = {'entity_group': 'PER', 'start': start, 'end': start + len(span), 'score': 0.99}
+                self.assertEqual(self.masked(text, [prediction]), expected)
+
+        # Yalnızca unvanı işaretleyen tahmin kişi sayılmamalıdır.
+        text = 'VEKİL: AV. DENİZ KAYA'
+        found, _ = detect_people(text, [{'entity_group': 'PER', 'start': 7, 'end': 9, 'score': 0.99}])
+        self.assertEqual(found, [])
+
     def test_suffix_only_prediction_does_not_create_a_person(self):
         # NER modelinin bazen yanlış hizalanarak sadece bir eki (örn: 'ın) veya
         # sadece başlangıç harfini (örn: O') kişi olarak işaretlemesi durumunda,
