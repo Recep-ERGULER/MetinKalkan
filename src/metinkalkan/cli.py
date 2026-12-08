@@ -14,7 +14,14 @@ def run_app() -> None:
     from streamlit.web import cli as streamlit_cli
 
     app_path = Path(__file__).resolve().parent / 'ui' / 'streamlit_app.py'
-    sys.argv = ['streamlit', 'run', str(app_path), *sys.argv[1:]]
+    # Gizlilik ayarları .streamlit/config.toml'un bulunduğu klasöre bağlı kalmasın:
+    # komut hangi klasörden çalıştırılırsa çalıştırılsın açıkça verilir.
+    safe_defaults = [
+        '--server.address=127.0.0.1',
+        '--browser.gatherUsageStats=false',
+        '--server.maxUploadSize=10',
+    ]
+    sys.argv = ['streamlit', 'run', str(app_path), *safe_defaults, *sys.argv[1:]]
     sys.exit(streamlit_cli.main())
 
 
