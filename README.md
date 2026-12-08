@@ -1,5 +1,7 @@
 # MetinKalkan
 
+[![CI](https://github.com/Recep-ERGULER/MetinKalkan/actions/workflows/ci.yml/badge.svg)](https://github.com/Recep-ERGULER/MetinKalkan/actions/workflows/ci.yml)
+
 **Türkçe Metinlerde Hibrit Doğal Dil İşleme Yöntemleriyle Kişisel Bilgi Tespiti ve Maskeleme**
 
 MetinKalkan, Türkçe metinlerdeki kişisel bilgileri tespit etmek, maskelemek ve paylaşmadan önce gözden geçirmek için geliştirilmiş yerel bir Python/Streamlit uygulamasıdır. Hibrit yaklaşımı; Türkçe adlandırılmış varlık tanıma (NER) modelini, bağlam kurallarını ve düzenli ifadeleri bir araya getirir.
@@ -30,233 +32,93 @@ Kişi adları yalnızca **Hibrit** modda aranır. Kurum ve yer adları (`ORG`, `
 
 ## Hızlı başlangıç
 
-Mevcut Windows geliştirme ortamı **Python 3.13.15 (64 bit)** kullanır. Aşağıdaki kurulum komutları Python 3.13 içindir.
-
-Aşağıdaki komutları `requirements.txt` dosyasının bulunduğu `MetinKalkan` proje kök klasöründe çalıştırın:
+Python 3.11 veya üzeri gerekir (geliştirme ortamı: Python 3.13). Komutları proje kök klasöründe (`pyproject.toml` dosyasının bulunduğu yer) çalıştırın:
 
 ```powershell
-# Sanal ortamı oluşturun ve bağımlılıkları kurun.
+# 1. Sanal ortamı oluşturun ve paketi kurun.
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -e .
 
-# Kişi adı modelini indirin ve yüklenebildiğini doğrulayın.
-.\.venv\Scripts\python.exe scripts\model_indir.py
+# 2. Kişi adı modelini indirin ve yüklenebildiğini doğrulayın.
+.\.venv\Scripts\metinkalkan-download-model.exe
 
-# Uygulamayı başlatın.
-.\.venv\Scripts\python.exe -m streamlit run src/metinkalkan/app.py
+# 3. Uygulamayı başlatın.
+.\.venv\Scripts\metinkalkan.exe
 ```
 
-Uygulamaya varsayılan olarak [localhost:8501](http://localhost:8501) adresinden erişebilirsiniz. Sonraki açılışlarda `baslat.bat` dosyasını kullanabilirsiniz. Sanal ortamı ayrıca etkinleştirmeniz gerekmez.
+Uygulama [127.0.0.1:8501](http://127.0.0.1:8501) adresinde açılır. Sonraki açılışlarda `baslat.bat` dosyasına çift tıklamanız yeterlidir.
 
 Yalnızca kural motorunu denemek için model indirme adımını atlayıp arayüzden **Yalnızca kurallar** modunu seçin. Bu mod kişi adlarını maskelemez.
 
-Ayrıntılı kurulum, macOS/Linux komutları ve sorun giderme adımları için [kurulum kılavuzuna](docs/KURULUM.md) bakın.
+macOS/Linux komutları ve sorun giderme için [kurulum kılavuzuna](docs/kurulum.md) bakın.
 
-## Belge desteği ve aktarım sınırları
+## Belgeler
 
-| Girdi | Boyut sınırı | Aktarılan içerik |
-| --- | --- | --- |
-| Doğrudan metin | 20.000 karakter | Giriş alanına yazılan veya yapıştırılan metin |
-| TXT | 2 MB | Seçilen kodlamayla okunan düz metin: UTF-8, Windows Türkçe veya UTF-16 |
-| DOCX | 10 MB | Paragraflar, tablolar ve ana metnin sonuna eklenen üst/alt bilgiler |
-| PDF | 10 MB, en fazla 100 sayfa | Sayfaların mevcut metin katmanı |
-
-10 MB'tan büyük dosyalar yükleme ekranında reddedilir. Tüm dosya türlerinde aktarılan metin **20.000 karakteri aşamaz**. Sınırı aşan belgeler kesilmeden reddedilir. Yalnızca metin aktarılır; kaynak belgenin biçimi korunmaz ve sonuç **TXT** olarak indirilir.
-
-- Görsellerdeki yazılar okunmaz; OCR desteği yoktur.
-- Şifreli PDF'ler ve okunabilir metin içermeyen sayfası bulunan PDF'ler reddedilir.
-- DOCX içinde metin kutusu veya dipnot saptandığında aktarım durdurulur. İçerik denetimlerinin (form alanları, otomatik içindekiler tablosu, kapak sayfası) görünen metni aktarılır.
-- Word yorumları ve PDF açıklamaları aktarılmaz.
-
-## Kullanım
-
-### 1. Metni hazırlayın ve analiz edin
-
-1. Metni giriş alanına yapıştırın, TXT/DOCX/PDF dosyasından aktarın veya **Kurmaca örneği yükle** düğmesini kullanın.
-2. Çalışma modunu ve aranacak bilgi türlerini seçin.
-3. Gerekirse kişi adı modeli eşik puanını ve **Şüpheli kimlik ve IBAN adaylarını da maskele** seçeneğini ayarlayın.
-4. **Bilgileri tespit et ve maskele** düğmesiyle analizi başlatın.
-
-Her yeni analiz, bulunan bütün alanları maskeleme için seçili başlatır. Metin veya analiz ayarları değiştiğinde önceki sonuç kaldırılır.
-
-### 2. Maskelenecek alanları seçin
-
-**Hangi alanlar maskelensin?** bölümünde tespitleri tek tek inceleyin. Bir satırdaki **Maskele** işaretini kaldırdığınızda yalnızca o konumdaki bilgi açık bırakılır; çıktı ve soldaki vurgular birlikte güncellenir.
-
-**Tüm seçimleri kaldır**, otomatik ve elle eklenen bütün alanların maskelerini kaldırır. Alanlar listede kalır ve yeniden seçilebilir. Önceki seçimlere dönmek için **Son işlemi geri al** düğmesini kullanabilirsiniz.
-
-### 3. Kaçırılan bilgileri elle ekleyin
-
-Soldaki **Seçili tespitler** alanının altında bulunan **Kaçırılan bilgiyi elle maskele** bölümünü açın:
-
-1. Orijinal metindeki ifadeyi aynen yazın veya kopyalayın.
-2. Bilgi türünü ve maskelenecek eşleşmeleri seçin.
-3. **Seçilen alanları maskele** düğmesine basın.
-
-Arama büyük/küçük harfe duyarlıdır ve birden fazla eşleşme seçilebilir. Fareyle metin sürükleyerek alan seçimi desteklenmez. Mevcut alanlarla çakışan eşleşmeler yeniden eklenmez; bu alanların **Maskele** seçeneği kullanılmalıdır.
-
-Adres, takip kodu veya başka bir ifade için **ÖZEL BİLGİ** türünü seçebilirsiniz. Bu alanlar çıktıda `[ÖZEL BİLGİ]` olarak gösterilir. Tür yalnızca elle ekleme için kullanılır; otomatik tespit ve değerlendirme sınıflarına dahil değildir.
-
-Yanlış eklenen bir alanı silmek için **Elle eklenen alanlar** listesindeki **Kaldır** düğmesini kullanın. Satır ve konum bilgileri, aynı ifadenin tekrarlarını ayırt etmenize yardımcı olur. Diğer seçimler korunur; kaldırılan ifade yeniden eklenebilir. Alanı silmeden geçici olarak görünür yapmak için **Maskele** işaretini kaldırın.
-
-### 4. Kişileri numaralandırın ve işlemleri geri alın
-
-**Kişileri numaralandır** seçeneği, `[AD SOYAD]` yerine `[KİŞİ_1]`, `[KİŞİ_2]` gibi etiketler üretir. Türkçe büyük/küçük harf ve boşluk farkları dışında aynı olan adlar aynı etiketi alır. `Ahmet` ile `Ahmet Yılmaz` gibi kısa ve tam adlar otomatik olarak birleştirilmez.
-
-Bu eşleştirme kimlik doğrulaması değildir; aynı adı taşıyan farklı kişiler ayırt edilemez. Numaralar mevcut analiz içinde korunur, yeni analizde yeniden oluşturulur.
-
-**Son işlemi geri al**, mevcut analizdeki son **20 maskeleme işlemini** sırayla geri alır. Geçmiş; elle alan ekleme/kaldırmayı, maskeleme seçimlerini ve kişi numaralandırma değişikliklerini kapsar. Birlikte eklenen birden fazla konum tek işlem sayılır. Çıktı, vurgular ve indirme içeriği birlikte güncellenir.
-
-### 5. Son kontrolü yapın ve indirin
-
-Sağdaki **Son kontrol ve düzeltme** alanında paylaşılacak metni gözden geçirin ve gerekirse düzenleyin. Sonucu kopyalayın veya TXT olarak indirin. **İndirilen dosya, elle yaptığınız son düzeltmeleri içerir.**
-
-Çıktıyı doğrudan düzenlediğinizde bu metni korumak için alan seçimleri, elle alan ekleme/kaldırma, kişi numaralandırma ve geri alma kontrolleri kilitlenir. **Elle düzeltmeleri sıfırla ve seçimlere dön**, doğrudan yazdığınız düzeltmeleri siler ve mevcut maskeleme seçimlerinden üretilen çıktıyı geri getirir.
-
-Doğrudan metin düzenlemeleri soldaki vurguları değiştirmez ve 20 işlemlik geri alma geçmişine dahil değildir. Yeni analiz, elle eklenen alanları ve işlem geçmişini sıfırlar. **Metni ve sonucu temizle** düğmesi giriş metnini, sonucu ve yüklenen dosya seçimini temizler.
-
-## Çalışma yöntemi
-
-### Hibrit tespit
-
-Kişi adı tespitinde `savasy/bert-base-turkish-ner-cased` modeli kullanılır. Bu sürümde modele ek eğitim (*fine-tuning*) uygulanmamıştır. Modelin yalnızca `PER`/`PERSON` çıktıları maskeleme kapsamına alınır; kişi tespitleri ayrıca bağlam kuralları ve metin içindeki isim tekrarlarıyla desteklenir.
-
-Uzun metinler, modelin örtüşen token pencereleriyle işlenir. Hibrit analiz sırasında model çalışmazsa eksik bir sonuç sunmak yerine hata gösterilir.
-
-### Seçim ve maskeleme
-
-Tespitler başlangıç ve bitiş karakter konumlarıyla temsil edilir. Kullanıcının bilgi türü seçimi, çakışan aralıklar birleştirilmeden önce uygulanır. Çakışmalarda birleşen aralık maskelenir; etiket önceliği şöyledir:
-
-```text
-EMAIL > IBAN > TC > PHONE > PERSON
-```
-
-### Eşik ve koruyucu mod
-
-Varsayılan kişi modeli eşik puanı **0,50**, şüpheli kimlik ve IBAN adaylarını maskeleme seçeneği **açıktır**. Eşik yalnızca model tahminlerine uygulanır; bağlam kurallarına uygulanmaz. Daha düşük eşikler yanlış tespitleri artırabilir. Model puanı, kalibre edilmiş bir olasılık veya güvenlik garantisi değildir.
-
-Koruyucu mod, kontrol basamağı geçersiz ya da eksik yazılmış bazı kimlik ve IBAN adaylarının da biçim ve bağlam kuralları kapsamında maskelenmesini sağlar. Kontrol basamağının geçerli olması, gerçek bir kimliği, hesabı veya sahibini doğrulamaz.
+| Belge | İçerik |
+| --- | --- |
+| [docs/kurulum.md](docs/kurulum.md) | Ayrıntılı kurulum, ilk kullanım, sorun giderme |
+| [docs/kullanim.md](docs/kullanim.md) | Belge sınırları ve arayüzün adım adım kullanımı |
+| [docs/mimari.md](docs/mimari.md) | Modül haritası, hibrit tespit, maskeleme, gizlilik |
+| [docs/degerlendirme.md](docs/degerlendirme.md) | Sentetik veri, değerlendirme komutları ve metriklerin yorumu |
+| [CHANGELOG.md](CHANGELOG.md) | Sürüm notları |
 
 ## Proje yapısı
 
 ```text
 MetinKalkan/
-├── src/metinkalkan/            # Uygulama paketi (tüm kaynak kod burada)
-│   ├── app.py                  # Streamlit arayüzü
-│   ├── paths.py                # Proje köküne göre klasör yolları (models/, data/, reports/, logs/)
-│   ├── detection/              # Tespit motoru
-│   │   ├── detector.py         #   Kural tabanlı tespit, doğrulama, aralık birleştirme, maskeleme
-│   │   ├── person_guard.py     #   Kişi adı bağlam kuralları ve ortak tespit akışı
-│   │   └── ner_model.py        #   Yerel Türkçe NER modelini yükleme ve çıkarım
-│   ├── documents/
-│   │   └── document_import.py  # TXT/DOCX/PDF metnini bellekte okuma ve sınır kontrolleri
-│   └── evaluation/
-│       ├── veri_uret.py        # Tekrarlanabilir sentetik veri üretimi
-│       └── degerlendir.py      # Tam konum + etiket eşleşmeli P/R/F1 değerlendirmesi
-├── scripts/                    # Komut satırı giriş noktaları
-│   ├── model_indir.py          # Model dosyalarını indirme ve yükleme kontrolü
-│   ├── veri_uret.py            # -> metinkalkan.evaluation.veri_uret
-│   └── degerlendir.py          # -> metinkalkan.evaluation.degerlendir
-├── tests/                      # Birim, değerlendirme ve arayüz regresyon testleri
-├── docs/KURULUM.md             # Ayrıntılı kurulum ve sorun giderme kılavuzu
-├── data/                       # Sentetik veri (yerelde üretilir; depoda yoktur)
-├── models/                     # İndirilen yerel model dosyaları (depoda yoktur)
-├── reports/                    # Değerlendirme raporları (yerelde üretilir; depoda yoktur)
-├── logs/                       # Sunucu günlükleri (depoda yoktur)
-├── .streamlit/config.toml      # Yerel sunucu, 10 MB yükleme sınırı, telemetri ve tema ayarları
-├── pyproject.toml              # Paket tanımı (isteğe bağlı: pip install -e .)
-├── requirements.txt            # Python bağımlılıkları
-└── baslat.bat                  # Windows için uygulama başlatıcısı
+├── src/metinkalkan/        # Uygulama paketi (ayrıntı: docs/mimari.md)
+│   ├── ui/                 #   Streamlit arayüzü
+│   ├── detection/          #   Kural, kişi adı ve NER tespit motoru
+│   ├── documents/          #   TXT/DOCX/PDF metin aktarımı
+│   ├── evaluation/         #   Sentetik veri üretimi ve P/R/F1 değerlendirmesi
+│   ├── cli.py              #   Komut satırı giriş noktaları
+│   └── config.py           #   Klasör yolları
+├── tests/
+│   ├── unit/               # Alt paketleri yansıtan birim testleri
+│   ├── integration/        # Gerçek modelle çalışan isteğe bağlı testler
+│   └── factories.py        # Testler için bellek içi DOCX/PDF üreticileri
+├── docs/                   # Kurulum, kullanım, mimari, değerlendirme
+├── .github/workflows/      # CI: ruff + pytest (Ubuntu ve Windows)
+├── .streamlit/config.toml  # Tema ve sunucu ayarları
+├── pyproject.toml          # Paket, bağımlılık, komut, pytest ve ruff ayarlarının tek kaynağı
+├── .pre-commit-config.yaml # Commit öncesi otomatik kontroller
+├── baslat.bat              # Windows için tek tıkla başlatıcı
+└── CHANGELOG.md
 ```
 
-`data/`, `reports/`, `logs/` ve `models/` klasörleri `.gitignore` ile depo dışında tutulur. Temiz bir kopyada değerlendirmeden önce veri setini `scripts/veri_uret.py` ile üretin.
+`models/`, `data/`, `reports/` ve `logs/` klasörleri yerelde üretilir ve `.gitignore` ile depo dışında tutulur.
 
-Betikler paketi kurmadan çalışır (`src/` klasörünü kendileri arama yoluna ekler). İsterseniz paketi geliştirme modunda kurabilirsiniz: `.\.venv\Scripts\python.exe -m pip install -e .`
+## Komutlar
 
-## Veri ve değerlendirme
+| Komut | Görev |
+| --- | --- |
+| `metinkalkan` | Arayüzü başlatır (`python -m metinkalkan` ile aynı) |
+| `metinkalkan-download-model` | Sabitlenmiş NER model sürümünü indirir ve doğrular |
+| `metinkalkan-generate-data` | Sentetik değerlendirme verisi üretir |
+| `metinkalkan-evaluate` | Kural / NER / hibrit P/R/F1 raporu üretir |
 
-Başlangıç veri seti **sentetiktir**: 3.000 örneğin 2.100'ü eğitim (`train`), 450'si doğrulama (`dev`), 450'si test (`test`) bölümündedir. Şablon aileleri ve ad havuzları bölümler arasında ayrılmıştır.
+Sanal ortam etkin değilse komutları `.\.venv\Scripts\` önekiyle çalıştırın.
 
-Üreticinin 2. sürümü toplam 30 pozitif şablon, 24 tam ad ve 15 negatif şablon içerir. Telefon ve e-posta biçimleri çeşitlendirilir; TC/IBAN adayları rastgele üretilir ve kontrol basamakları doğru veya bozuk olabilir. İsim tekrarları, apostroflu ekler, numaralardan sonra gelen yıl/tutarlar ve sıradan kayıt numaraları da kapsanır. Her beş örnekten biri negatiftir. Mevcut veri dosyaları kendiliğinden güncellenmez.
-
-Şablon tabanlı üretimde 3.000 satır, 3.000 bağımsız dilsel senaryo anlamına gelmez; yüksek sentetik veri skorları gerçek dünya başarısını göstermez. Veri hâlâ şablon tabanlı bir başlangıç değerlendirmesidir. Üretilen geçersiz TC/IBAN adayları da maskeleme hedefi olarak etiketlenir; `--strict` bu adayları bilerek reddedeceği için duyarlılık düşebilir. `checksum_valid` alanı bu ayrımı kaydeder; kontrol basamağı uygunluğu gerçek kimlik veya hesap varlığını doğrulamaz.
-
-E-posta örnekleri `example.com` alanını kullanır. İsim ve telefon örneklerinin tesadüfen gerçek kişilerle örtüşmeyeceği garanti edilemez; örnekler iletişim veya sorgulama amacıyla kullanılmamalıdır.
-
-### Veri üretimi ve değerlendirme komutları
-
-Kurulum tamamlandıktan sonra proje klasöründe çalıştırın. NER ve hibrit değerlendirme için modelin indirilmiş olması gerekir.
+## Geliştirme
 
 ```powershell
-# Sentetik veri setini üretir (temiz kopyada ilk adım; mevcut dosyanın üzerine yazar).
-.\.venv\Scripts\python.exe scripts\veri_uret.py --count 3000
+# Geliştirme araçlarıyla kurulum (pytest, ruff, pre-commit)
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\pre-commit.exe install     # her commit öncesi otomatik kontrol
 
-# Her yaklaşım için ayrı değerlendirme raporu oluşturur.
-.\.venv\Scripts\python.exe scripts\degerlendir.py --mode rules --output reports/rules.json
-.\.venv\Scripts\python.exe scripts\degerlendir.py --mode ner --output reports/ner.json
-.\.venv\Scripts\python.exe scripts\degerlendir.py --mode hybrid --output reports/hybrid.json
-
-# Regresyon testlerini çalıştırır.
-.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v
+# Testler ve kod kalitesi
+.\.venv\Scripts\pytest.exe                 # tüm testler
+.\.venv\Scripts\pytest.exe --cov           # kapsam raporuyla
+.\.venv\Scripts\ruff.exe check .           # lint
+.\.venv\Scripts\ruff.exe format .          # biçimlendirme
 ```
 
-Değerlendirme varsayılan olarak `test` bölümünü, `0.50` model eşiğini ve açık koruyucu modu kullanır. Farklı bir eşik için `--threshold 0.70`, koruyucu modu kapatmak için `--strict`, doğrulama bölümü için `--split dev` ekleyin.
+Gerçek model testleri varsayılan olarak atlanır; model indirildikten sonra `METINKALKAN_TEST_NER=1` ortam değişkeniyle etkinleştirilir (ayrıntı: [docs/degerlendirme.md](docs/degerlendirme.md)). Her push ve pull request'te aynı kontroller GitHub Actions üzerinde çalışır.
 
-### Tekrarlanabilirlik ve veri sürümleri
+## Gizlilik
 
-Eski veri ve raporları koruyarak yeni sürümü ayrı dosyalarla denemek için:
-
-```powershell
-.\.venv\Scripts\python.exe scripts\veri_uret.py --count 3000 --seed 42 --output data/sentetik_v2.jsonl
-.\.venv\Scripts\python.exe scripts\degerlendir.py --data data/sentetik_v2.jsonl --mode rules --output reports/rules_v2.json
-```
-
-Aynı `--seed` ve üretici sürümü aynı örnekleri verir. Yeni kayıtlarda `dataset_version`, `seed`, etiket metni ve `checksum_valid` bilgileri bulunur. Değerlendirme raporları `dataset_versions` ve veri dosyasının SHA-256 özetini (`data_sha256`) içerir. Eski, sürümsüz kayıtlar `legacy` olarak belirtilir. Farklı veri dosyalarının skorları doğrudan bir model iyileşmesi olarak yorumlanmamalıdır.
-
-### Yerel model entegrasyon testleri
-
-Gerçek model testleri normal test çalıştırmasında atlanır. Yerel model indirildikten sonra Windows PowerShell'de aşağıdaki komutlarla etkinleştirilebilir. Bu testler uzun metnin iki ucundaki kişi tahminlerini ve modelin isimle birlikte seçtiği “tekrar” zarfının korunmasını kontrol eder:
-
-```powershell
-$env:METINKALKAN_TEST_NER = '1'
-try {
-    .\.venv\Scripts\python.exe -B -m unittest discover -s tests -t . -v
-} finally {
-    Remove-Item Env:METINKALKAN_TEST_NER
-}
-```
-
-Bu testler modeli yerel dosyalardan yükler; eksik modelde test başarısız olur. Birkaç örneğin geçmesi genel model doğruluğunu göstermez.
-
-### Hata örneklerinin incelenmesi
-
-Raporun `error_samples` alanında kaçırılan (`missed`) ve beklenmedik (`unexpected`) tespitler örnek kimliği, konum ve etiketleriyle listelenir. `in_scope`, ilgili sınıfın seçilen mod tarafından aranıp aranmadığını belirtir; örneğin kural modunda PERSON kapsam dışıdır. Konum veya sınıfı yanlış bir tahmin hem kaçırılan hem beklenmedik alan olarak görünebilir. Bu kayıtlar yalnızca altın etiketler doğruysa gerçek model hatası olarak yorumlanabilir.
-
-Varsayılan olarak ilk 50 hatalı örnek gösterilir; `--error-limit 100` sınırı değiştirir, `--error-limit 0` örnek listesini kapatır. `error_samples_total` tüm hatalı örneklerin sayısını, `error_samples_truncated` listenin kısaltılıp kısaltılmadığını gösterir. Özgün metin varsayılan olarak rapora eklenmez. Etiketli değerlendirme verisinin metnini de görmek için `--include-error-text` kullanın; bu seçenek özgün metni rapor dosyasına ve terminal çıktısına dahil eder:
-
-```powershell
-.\.venv\Scripts\python.exe scripts\degerlendir.py --data data/sentetik_v2.jsonl --split dev --mode hybrid --error-limit 100 --include-error-text --output reports/hybrid_v2_dev.json
-```
-
-### Metriklerin yorumlanması
-
-- Doğru tespit için **başlangıç konumu, bitiş konumu ve sınıfın tamamı** eşleşmelidir; kısmi aralık eşleşmeleri doğru kabul edilmez.
-- Kesinlik (*precision*), duyarlılık (*recall*) ve F1; sınıf bazında ve mikro ortalama olarak hesaplanır.
-- `micro` tüm sınıfları kapsar; `micro_in_scope` yalnızca seçilen modun aradığı sınıfları (`evaluated_scope`) toplar. Örneğin kural modunda kapsam dışı PERSON etiketleri `micro` duyarlılığını düşürür, `micro_in_scope` değerini etkilemez. Modları karşılaştırırken `micro_in_scope` kullanın.
-- Yalnızca NER değerlendirmesi kişi sınıfını hedefler. Diğer sınıflardaki sıfır skorlar bu kapsam farkıyla birlikte yorumlanmalıdır.
-- Destek sayısı sıfır olan sınıflarda metrik değeri `0` gösterilir.
-- Kural tabanlı tespitler için model puanı veya yapay bir “%100 güven” değeri üretilmez.
-
-Akademik değerlendirme; daha çeşitli şablonlar, yazım hataları, Türkçe ekler, geçerli/geçersiz kontrol basamakları, yanıltıcı sayı dizileri ve bağımsız olarak elle etiketlenmiş kurmaca metinlerle genişletilmelidir. Eşik doğrulama bölümünde seçilmeli; test bölümü eşik ayarlamak için kullanılmamalıdır. Ek eğitim yapılacaksa yalnızca eğitim bölümü kullanılmalıdır.
-
-## Gizlilik ve yerel çalışma
-
-Uygulama, analiz edilen kullanıcı metnini diske, veritabanına veya uygulama günlüklerine kaydetmez; metin oturum belleğinde işlenir. Çıktı indirme işlemi kullanıcının seçimiyle gerçekleşir. Bu açıklama etkileşimli uygulama içindir; komut satırı değerlendirmesi rapor dosyaları üretir ve `--include-error-text` seçildiğinde değerlendirme metinlerini de rapora ve terminal çıktısına ekler.
-
-Model dosyaları ayrı bir indirme adımıyla alınır; `scripts/model_indir.py`, `src/metinkalkan/detection/ner_model.py` içindeki `MODEL_REVISION` ile sabitlenmiş depo sürümünü indirir. Çıkarım sırasında `local_files_only` kullanılır ve haricî metin API'si çağrılmaz. Streamlit kullanım telemetrisi kapalıdır; sunucu `127.0.0.1` adresine bağlanacak şekilde yapılandırılmıştır.
-
-Bu yerel çalışma açıklaması, uygulamanın kullanıcının kendi bilgisayarında çalıştırıldığı kurulum için geçerlidir. Paylaşımlı bir sunucuya taşındığında metin o sunucuda işlenir. Temizleme işlemi ilgili oturum verilerini kaldırır; fiziksel belleğin sıfırlanmasını garanti etmez.
+Uygulama, analiz edilen metni diske, veritabanına veya günlüklere kaydetmez. Sunucu yalnızca `127.0.0.1` adresine bağlanır, Streamlit telemetrisi kapalıdır ve model çıkarımı yerel dosyalarla yapılır. Ayrıntılar: [docs/mimari.md](docs/mimari.md#gizlilik-ve-yerel-çalışma).
 
 ## Bilinen sınırlamalar
 
