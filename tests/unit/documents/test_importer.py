@@ -1,48 +1,12 @@
-import unittest
 import logging
+import unittest
 from io import BytesIO
 
 from docx import Document
 from docx.oxml import OxmlElement
-from pypdf import PdfWriter
-from pypdf.generic import DictionaryObject, NameObject, DecodedStreamObject
 
-from metinkalkan.documents.document_import import extract_document
-
-
-# PDF örneklerini bellekte üret; testler dış dosyalara ve sistem fontlarına bağlı olmasın.
-def pdf_bytes(pages, encrypted=False):
-    writer = PdfWriter()
-    for text in pages:
-        page = writer.add_blank_page(width=600, height=800)
-        if text:
-            font = DictionaryObject({NameObject('/Type'): NameObject('/Font'),
-                                     NameObject('/Subtype'): NameObject('/Type1'),
-                                     NameObject('/BaseFont'): NameObject('/Helvetica')})
-            page[NameObject('/Resources')] = DictionaryObject({NameObject('/Font'): DictionaryObject({NameObject('/F1'): font})})
-            stream = DecodedStreamObject()
-            stream.set_data(f'BT /F1 12 Tf 50 700 Td ({text}) Tj ET'.encode('ascii'))
-            page[NameObject('/Contents')] = writer._add_object(stream)
-    if encrypted:
-        writer.encrypt('test-password')
-    output = BytesIO()
-    writer.write(output)
-    return output.getvalue()
-
-
-# Türkçe karakterleri, tablo sırasını ve üst/alt bilgi aktarımını aynı örnekle denetle.
-def docx_bytes():
-    document = Document()
-    document.add_paragraph('Başvuran: Ayşe Şahin')
-    table = document.add_table(rows=1, cols=2)
-    table.cell(0, 0).text = 'Telefon'
-    table.cell(0, 1).text = '0555 123 45 67'
-    document.add_paragraph('Son: deneme@example.com')
-    document.sections[0].header.paragraphs[0].text = 'Üst bilgi'
-    document.sections[0].footer.paragraphs[0].text = 'Alt bilgi'
-    output = BytesIO()
-    document.save(output)
-    return output.getvalue()
+from metinkalkan.documents.importer import extract_document
+from tests.factories import docx_bytes, pdf_bytes
 
 
 class DocumentImportTests(unittest.TestCase):
@@ -92,8 +56,8 @@ class DocumentImportTests(unittest.TestCase):
                     extract_document('test.docx', output.getvalue())
 
     def test_invalid_pdf_does_not_log_source_bytes(self):
-        stream = BytesIO()
         import io
+
         messages = io.StringIO()
         handler = logging.StreamHandler(messages)
         pdf_logger = logging.getLogger('pypdf')
@@ -127,19 +91,22 @@ class DocumentImportTests(unittest.TestCase):
                 extract_document('test.pdf', data)
 
     def test_invalid_files_and_limits(self):
-        for name, data in [('test.docx', b'broken'), ('test.pdf', b'broken'),
-                           ('test.txt', b'x' * 20001), ('test.txt', b''),
-                           ('test.txt', b'x' * (2 * 1024 * 1024 + 1)),
-                           ('test.pdf', b'x' * (10 * 1024 * 1024 + 1)),
-                           ('test.exe', b'text')]:
+        for name, data in [
+            ('test.docx', b'broken'),
+            ('test.pdf', b'broken'),
+            ('test.txt', b'x' * 20001),
+            ('test.txt', b''),
+            ('test.txt', b'x' * (2 * 1024 * 1024 + 1)),
+            ('test.pdf', b'x' * (10 * 1024 * 1024 + 1)),
+            ('test.exe', b'text'),
+        ]:
             with self.subTest(name=name, size=len(data)), self.assertRaises(ValueError):
                 extract_document(name, data)
 
     # Kodlamalar farklı olsa da tespit motoruna aynı Unicode metni ve satır sonları ulaşmalıdır.
     def test_existing_txt_encodings(self):
         for encoding in ('utf-8-sig', 'cp1254', 'utf-16'):
-            self.assertEqual(extract_document('test.txt', 'İsim\r\nÇağrı'.encode(encoding), encoding),
-                             'İsim\nÇağrı')
+            self.assertEqual(extract_document('test.txt', 'İsim\r\nÇağrı'.encode(encoding), encoding), 'İsim\nÇağrı')
 
 
 if __name__ == '__main__':

@@ -1,12 +1,16 @@
-
 import math
 import re
 
 from .detector import (
-    APOSTROPHES, Entity, LABELS, PERSON_WORD, detect_rules,
-    normalize_person, resolve, strip_person_suffix,
+    APOSTROPHES,
+    LABELS,
+    PERSON_WORD,
+    Entity,
+    detect_rules,
+    normalize_person,
+    resolve,
+    strip_person_suffix,
 )
-
 
 # Kişi adı tespitinde kullanılacak temel kelime deseni.
 WORD = PERSON_WORD
@@ -15,8 +19,8 @@ WORD = PERSON_WORD
 # E-posta, URL ve benzeri yapıların içindeki parçaların
 # bağımsız kişi adı olarak değerlendirilmesini sınırlar.
 PERSON_TOKEN = re.compile(
-    rf"(?<![\w@./+\-])(?<!\w[{APOSTROPHES}])(?P<word>{WORD})"
-    rf"(?![\w@]|[{APOSTROPHES}][^\W\d_]|[./+\-]\w)"
+    rf'(?<![\w@./+\-])(?<!\w[{APOSTROPHES}])(?P<word>{WORD})'
+    rf'(?![\w@]|[{APOSTROPHES}][^\W\d_]|[./+\-]\w)'
 )
 
 # Farklı Unicode apostrof karakterlerini karşılaştırma için
@@ -26,20 +30,20 @@ APOSTROPHE_FOLD = str.maketrans({char: "'" for char in APOSTROPHES})
 # İsim alanından sonra gelebilecek diğer kişisel bilgi
 # etiketlerini tanımlar. Alanların birbirine karışmasını önler.
 NEXT_FIELD = (
-    r"(?:tel(?:efon)?|gsm|e-?posta|mail|iban|tckn|tc|kimlik)"
-    r"[ \t]*[:=]"
+    r'(?:tel(?:efon)?|gsm|e-?posta|mail|iban|tckn|tc|kimlik)'
+    r'[ \t]*[:=]'
 )
 
-NAME_WORD = rf"(?!{NEXT_FIELD}){WORD}"
+NAME_WORD = rf'(?!{NEXT_FIELD}){WORD}'
 
 
 # "Ad:", "Ad Soyad:" ve benzeri açık alanlarda yazılan
 # kişi isimlerini tespit etmek için kullanılan regex.
 # En fazla dört kelimelik isim alanlarını destekler.
 FIELD = re.compile(
-    rf"\b(?:ad\s*soyad[ıi]?|isim\s*soyisim|adım\s*soyadım|adım|ismim|ad[ıi]?|isim)"
-    rf"[ \t]*[:=][ \t]*(?P<name>{NAME_WORD}(?:[ \t]+{NAME_WORD}){{0,3}})"
-    rf"(?=[ \t]*(?:$|[\r\n.,;!?]|{NEXT_FIELD}))",
+    rf'\b(?:ad\s*soyad[ıi]?|isim\s*soyisim|adım\s*soyadım|adım|ismim|ad[ıi]?|isim)'
+    rf'[ \t]*[:=][ \t]*(?P<name>{NAME_WORD}(?:[ \t]+{NAME_WORD}){{0,3}})'
+    rf'(?=[ \t]*(?:$|[\r\n.,;!?]|{NEXT_FIELD}))',
     re.I,
 )
 
@@ -47,18 +51,16 @@ FIELD = re.compile(
 # "Ben Ahmet Yılmaz" veya "Adım Ahmet Yılmaz" gibi
 # kişinin kendisini tanıttığı ifadeleri yakalar.
 INTRO = re.compile(
-    rf"(?<!\w)(?P<cue>Ben|Adım|İsmim)[ \t]+"
-    rf"(?P<name>{WORD}(?:[ \t]+{WORD}){{0,3}})"
-    r"(?!\w)",
+    rf'(?<!\w)(?P<cue>Ben|Adım|İsmim)[ \t]+'
+    rf'(?P<name>{WORD}(?:[ \t]+{WORD}){{0,3}})'
+    r'(?!\w)',
     re.I,
 )
 
 
 def fold(value):
     """Türkçe I/İ dönüşümünü dikkate al."""
-    return value.translate(
-        str.maketrans({"I": "ı", "İ": "i"})
-    ).lower()
+    return value.translate(str.maketrans({'I': 'ı', 'İ': 'i'})).lower()
 
 
 def has_person_suffix(word):
@@ -70,16 +72,16 @@ def has_person_suffix(word):
 # İsim sözlüğü değildir.
 # Tanıtım kalıbına benzeyen yaygın normal cümleleri elemek içindir.
 NON_NAMES = set(
-    "ben sen o biz siz onlar bana sana bize size bugün yarın dün "
-    "şimdi burada orada çok bir bu şu öğrenciyim öğretmenim "
-    "mühendisim doktorum geldim gittim iyiyim hazırım mutluyum "
-    "yorgunum çalışıyorum bilmiyorum merhaba teşekkürler "
-    "yanlışlıkla yanlışlık üzere sadece yalnızca".split()
+    'ben sen o biz siz onlar bana sana bize size bugün yarın dün '
+    'şimdi burada orada çok bir bu şu öğrenciyim öğretmenim '
+    'mühendisim doktorum geldim gittim iyiyim hazırım mutluyum '
+    'yorgunum çalışıyorum bilmiyorum merhaba teşekkürler '
+    'yanlışlıkla yanlışlık üzere sadece yalnızca'.split()
 )
 
 # İsim adaylarının sonunda bulunabilecek bağlaç ve edatlar.
 # Bu kelimeler isim aralığının gereksiz uzamasını engeller.
-NAME_BOUNDARIES = {"ile", "için", "gibi", "ve", "veya", "olarak", "diye"}
+NAME_BOUNDARIES = {'ile', 'için', 'gibi', 've', 'veya', 'olarak', 'diye'}
 NAME_EXCLUSIONS = NON_NAMES | NAME_BOUNDARIES
 
 
@@ -101,10 +103,10 @@ def find_person_repeats(text, entities):
         return fold(strip_person_suffix(word)).translate(APOSTROPHE_FOLD)
 
     for entity in entities:
-        if entity.label != "PERSON":
+        if entity.label != 'PERSON':
             continue
 
-        value = text[entity.start:entity.end]
+        value = text[entity.start : entity.end]
         words = re.findall(WORD, value)
         if len(words) >= 2:
             full_names.add(tuple(name_key(word) for word in words))
@@ -120,54 +122,61 @@ def find_person_repeats(text, entities):
     tokens = list(PERSON_TOKEN.finditer(text))
 
     def add_repeat(start, end):
-        if any(start < entity.end and end > entity.start
-               for entity in entities + repeats):
+        if any(start < entity.end and end > entity.start for entity in entities + repeats):
             return
-        repeats.append(Entity(
-            start, end, "PERSON", "Metin içi tekrar",
-            "Aynı metindeki kişi tespitine dayanan tekrar; kontrol gerekir",
-        ))
+        repeats.append(
+            Entity(
+                start,
+                end,
+                'PERSON',
+                'Metin içi tekrar',
+                'Aynı metindeki kişi tespitine dayanan tekrar; kontrol gerekir',
+            )
+        )
 
     # Tam adı tek aralık olarak maskele; noktalama, URL ve satır atlama
     # üzerinden sözcükleri birleştirme. En uzun bilinen ad önce gelir.
     for index, token in enumerate(tokens):
         # Önce uzun adları denemek, aynı konumdaki kısa bir adın tam adı parçalanmış göstermesini önler.
         for name in sorted(full_names, key=len, reverse=True):
-            group = tokens[index:index + len(name)]
+            group = tokens[index : index + len(name)]
             if len(group) != len(name):
                 continue
-            if tuple(name_key(item["word"]) for item in group) != name:
+            if tuple(name_key(item['word']) for item in group) != name:
                 continue
-            if any(not re.fullmatch(r"[ \t]+", text[left.end():right.start()])
-                   for left, right in zip(group, group[1:])):
+            if any(
+                not re.fullmatch(r'[ \t]+', text[left.end() : right.start()])
+                for left, right in zip(group, group[1:], strict=False)
+            ):
                 continue
             # Ek yalnızca adın son sözcüğünde olabilir.
-            if any(has_person_suffix(item["word"]) for item in group[:-1]):
+            if any(has_person_suffix(item['word']) for item in group[:-1]):
                 continue
-            end = group[-1].start() + len(strip_person_suffix(group[-1]["word"]))
+            end = group[-1].start() + len(strip_person_suffix(group[-1]['word']))
             add_repeat(token.start(), end)
 
     # Tek ad/soyadın normal bir sözcük olma ihtimaline karşı ek bağlam ara.
     person_action = re.compile(
-        r"^[ \t]+(?:tekrar[ \t]+)?(?:"
-        r"aradı|telefon[ \t]+etti|mesaj[ \t]+(?:bıraktı|gönderdi)|"
-        r"e-posta[ \t]+gönderdi|imzaladı)\b", re.I,
+        r'^[ \t]+(?:tekrar[ \t]+)?(?:'
+        r'aradı|telefon[ \t]+etti|mesaj[ \t]+(?:bıraktı|gönderdi)|'
+        r'e-posta[ \t]+gönderdi|imzaladı)\b',
+        re.I,
     )
 
     # Metindeki kelimeler taranarak önceden tanınan isimlerin
     # Türkçe ek almış veya apostroflu tekrarları aranır.
     for match in tokens:
-        word = match["word"]
+        word = match['word']
         base = strip_person_suffix(word)
 
         if base == word and not any(char in APOSTROPHES for char in base):
-            if not base[0].isupper() or not person_action.match(text[match.end():]):
+            if not base[0].isupper() or not person_action.match(text[match.end() :]):
                 continue
 
         if fold(base).translate(APOSTROPHE_FOLD) not in known:
             continue
 
-        start = match.start("word")
+        start = match.start('word')
         end = start + len(base)
 
         add_repeat(start, end)
@@ -177,39 +186,35 @@ def find_person_repeats(text, entities):
 
 def find_explicit_person_fields(text):
     # Açık isim ve imza bağlamlarında kullanılacak isim deseni.
-    name = rf"{WORD}(?:[ \t]+{WORD}){{0,3}}"
+    name = rf'{WORD}(?:[ \t]+{WORD}){{0,3}}'
 
     # Tırnak içinde belirtilen isimleri ve imza ifadelerini
     # tespit etmek amacıyla özel bağlam desenleri tanımlanır.
     patterns = [
-
         rf'\b(?:imza\s+bölüm(?:üne|ünde)|ad(?:ı|ını|ım)|ism(?:i|ini|im))'
         rf'(?:\s+(?:yalnızca|yanlışlıkla|yanlış))?\s*[:=]?\s*[“"]'
         rf'(?P<name>{name})[”"]',
-
         rf'[“"](?P<name>{name})[”"]\s+imzasıyla\b',
-
         rf'\badı\b[^\n.!?;]{{0,160}}?\bdiğerinde\s+ise\s+'
         rf'(?P<name>{name})(?=\s+olarak\s+yaz)',
     ]
 
     # Yakınlık belirten sözcükler, haber verme ve imza bağlamları.
     # İlk harfi tüketmeden büyük harfle başlayıp başlamadığını kontrol et.
-    capital = rf"(?=(?-i:[A-ZÇĞİÖŞÜ])){WORD}"
+    capital = rf'(?=(?-i:[A-ZÇĞİÖŞÜ])){WORD}'
 
-    patterns.extend([
-        rf"\b(?:komşumuz|kardeşim|eşim|arkadaşım)\s+"
-        rf"(?P<name>{capital}(?:[ \t]+{capital}){{0,2}})",
-
-        rf"(?P<name>{capital})[ \t]+haber[ \t]+ver(?:in|iniz)?\b",
-
-        rf"(?im:^[ \t]*(?:teşekkürler|saygılarımla|sevgiler)[,!.]?[ \t]*\r?\n"
-        rf"[ \t]*(?P<name>{capital}(?:[ \t]+{capital}){{0,3}})"
-        rf"[ \t]*[.!]?[ \t]*(?=\r?$))",
-
-        # Küçük harfli tanıtımı tek sözcük ve virgülle sınırla.
-        rf"\bben[ \t]+(?P<name>{WORD})(?=[ \t]*,)",
-    ])
+    patterns.extend(
+        [
+            rf'\b(?:komşumuz|kardeşim|eşim|arkadaşım)\s+'
+            rf'(?P<name>{capital}(?:[ \t]+{capital}){{0,2}})',
+            rf'(?P<name>{capital})[ \t]+haber[ \t]+ver(?:in|iniz)?\b',
+            rf'(?im:^[ \t]*(?:teşekkürler|saygılarımla|sevgiler)[,!.]?[ \t]*\r?\n'
+            rf'[ \t]*(?P<name>{capital}(?:[ \t]+{capital}){{0,3}})'
+            rf'[ \t]*[.!]?[ \t]*(?=\r?$))',
+            # Küçük harfli tanıtımı tek sözcük ve virgülle sınırla.
+            rf'\bben[ \t]+(?P<name>{WORD})(?=[ \t]*,)',
+        ]
+    )
 
     result = []
     seen = set()
@@ -218,13 +223,10 @@ def find_explicit_person_fields(text):
     # kişi adı aralıkları normalize edilerek kaydedilir.
     for pattern in patterns:
         for match in re.finditer(pattern, text, re.I):
-            if any(
-                excluded_name_word(w)
-                for w in match["name"].split()
-            ):
+            if any(excluded_name_word(w) for w in match['name'].split()):
                 continue
 
-            start, end = normalize_person(text, *match.span("name"))
+            start, end = normalize_person(text, *match.span('name'))
 
             # Geçersiz veya tekrarlanan aralıklar sonuçlara eklenmez.
             if start >= end or (start, end) in seen:
@@ -236,10 +238,9 @@ def find_explicit_person_fields(text):
                 Entity(
                     start,
                     end,
-                    "PERSON",
-                    "Açık isim/imza bağlamı",
-                    "Yazım hatalı olabilen alan değeri; "
-                    "kişi kimliği doğrulanmaz",
+                    'PERSON',
+                    'Açık isim/imza bağlamı',
+                    'Yazım hatalı olabilen alan değeri; kişi kimliği doğrulanmaz',
                 )
             )
 
@@ -258,48 +259,41 @@ def detect_people(text, predictions, threshold=0.50):
         # aralıkları normalize edilir ve sonuç listesine eklenir.
         start, end = normalize_person(
             text,
-            match.start("name"),
-            match.end("name") if candidate_end is None else candidate_end,
+            match.start('name'),
+            match.end('name') if candidate_end is None else candidate_end,
         )
 
         found.append(
             Entity(
                 start,
                 end,
-                "PERSON",
-                "Bağlam kuralı",
+                'PERSON',
+                'Bağlam kuralı',
                 note,
             )
         )
 
     # Açık isim alanlarında küçük harfle yazılmış isimler de kabul edilir.
     fields = [
-        match for match in FIELD.finditer(text)
-        if not any(
-            excluded_name_word(word)
-            for word in match["name"].split()
-        )
+        match for match in FIELD.finditer(text) if not any(excluded_name_word(word) for word in match['name'].split())
     ]
 
     # Etiketli isim alanlarında bulunan adaylar kişi olarak kaydedilir.
     for match in fields:
         add_context(
             match,
-            "Açık isim alanı; kullanıcı kontrolü gerekir",
+            'Açık isim alanı; kullanıcı kontrolü gerekir',
         )
 
     # Tanıtım cümleleri değerlendirilerek kişi adı olabilecek
     # kelimeler belirlenir ve uygun olmayan ifadeler elenir.
     for match in INTRO.finditer(text):
-        if any(
-            field.start() <= match.start() < field.end()
-            for field in fields
-        ):
+        if any(field.start() <= match.start() < field.end() for field in fields):
             continue
 
-        explicit_name = fold(match["cue"]) in {"adım", "ismim"}
+        explicit_name = fold(match['cue']) in {'adım', 'ismim'}
         name_words = []
-        candidate_words = list(re.finditer(WORD, match["name"]))
+        candidate_words = list(re.finditer(WORD, match['name']))
 
         # Tanıtım ifadesindeki kelimeler sırayla kontrol edilir.
         # Bağlaçlar, yaygın normal sözcükler ve büyük harf
@@ -308,9 +302,7 @@ def detect_people(text, predictions, threshold=0.50):
             value = word.group()
             base = strip_person_suffix(value)
 
-            if excluded_name_word(value) or (
-                not explicit_name and not base[0].isupper()
-            ):
+            if excluded_name_word(value) or (not explicit_name and not base[0].isupper()):
                 break
 
             name_words.append(word)
@@ -321,21 +313,15 @@ def detect_people(text, predictions, threshold=0.50):
             len(name_words) == 1
             and (
                 (not explicit_name and has_person_suffix(name_words[0].group()))
-                or (
-                    len(candidate_words) > 1
-                    and (
-                        not explicit_name
-                        or not name_words[0].group()[0].isupper()
-                    )
-                )
+                or (len(candidate_words) > 1 and (not explicit_name or not name_words[0].group()[0].isupper()))
             )
         ):
             continue
 
         add_context(
             match,
-            "Tanıtım ifadesindeki isim adayı; kesinlik garantisi yok",
-            match.start("name") + name_words[-1].end(),
+            'Tanıtım ifadesindeki isim adayı; kesinlik garantisi yok',
+            match.start('name') + name_words[-1].end(),
         )
 
         introductions.append(match)
@@ -343,31 +329,26 @@ def detect_people(text, predictions, threshold=0.50):
     # NER modelinden gelen tahminler işlenir.
     # Yalnızca PER veya PERSON etiketli tahminler değerlendirilir.
     for item in predictions:
-        label = str(item.get("entity_group", "")).upper()
+        label = str(item.get('entity_group', '')).upper()
 
-        if label not in {"PER", "PERSON"}:
+        if label not in {'PER', 'PERSON'}:
             continue
 
-        start = int(item["start"])
-        end = int(item["end"])
-        score = float(item["score"])
+        start = int(item['start'])
+        end = int(item['end'])
+        score = float(item['score'])
 
         # Modelin döndürdüğü karakter aralıkları ve güven puanı
         # doğrulanır. Geçersiz değerlerde işlem durdurulur.
-        if (
-            not 0 <= start < end <= len(text)
-            or not math.isfinite(score)
-        ):
-            raise ValueError(
-                "Model geçersiz kişi aralığı veya puanı döndürdü."
-            )
+        if not 0 <= start < end <= len(text) or not math.isfinite(score):
+            raise ValueError('Model geçersiz kişi aralığı veya puanı döndürdü.')
 
         # Modelin ham tahmini denetim raporu için saklanır.
         row = {
-            "Ham metin": text[start:end],
-            "Başlangıç": start,
-            "Bitiş": end,
-            "Puan": round(score, 4),
+            'Ham metin': text[start:end],
+            'Başlangıç': start,
+            'Bitiş': end,
+            'Puan': round(score, 4),
         }
 
         # Modelin tahmin ettiği isim aralığı normalize edilir.
@@ -387,11 +368,12 @@ def detect_people(text, predictions, threshold=0.50):
         # yalnızca ardından kişi eylemi geliyorsa ayır; olası soyadı koru.
         if (
             len(tokens) > 1
-            and tokens[-1].group() == "tekrar"
+            and tokens[-1].group() == 'tekrar'
             and re.match(
-                r"^[ \t]+(?:aradı|telefon[ \t]+etti|"
-                r"mesaj[ \t]+(?:bıraktı|gönderdi)|imzaladı)\b",
-                text[start + tokens[-1].end():], re.I,
+                r'^[ \t]+(?:aradı|telefon[ \t]+etti|'
+                r'mesaj[ \t]+(?:bıraktı|gönderdi)|imzaladı)\b',
+                text[start + tokens[-1].end() :],
+                re.I,
             )
         ):
             tokens.pop()
@@ -406,37 +388,29 @@ def detect_people(text, predictions, threshold=0.50):
         else:
             start = end
 
-        decision = "Kabul"
+        decision = 'Kabul'
 
         # Tahminin açık bir isim alanının içinde bulunup
         # bulunmadığı kontrol edilir.
-        in_field = any(
-            field.start("name") <= start < field.end("name")
-            for field in fields
-        )
+        in_field = any(field.start('name') <= start < field.end('name') for field in fields)
 
         if not in_field:
-
             # Modelin tanıtım sözcüğünü isimle birlikte
             # işaretlediği durumlarda isim başlangıcı düzeltilir.
             for match in introductions:
-                if (
-                    match.start("cue")
-                    <= start
-                    < match.start("name")
-                ):
-                    start = match.start("name")
-                    decision = "Tanıtım sözcüğü aralıktan çıkarıldı"
+                if match.start('cue') <= start < match.start('name'):
+                    start = match.start('name')
+                    decision = 'Tanıtım sözcüğü aralıktan çıkarıldı'
                     break
 
             # "Ben öğrenciyim" gibi normal ifadelerde
             # "Ben" kelimesinin kişi adı olarak kabul edilmesi önlenir.
-            if start < end and fold(text[start:end]) == "ben":
+            if start < end and fold(text[start:end]) == 'ben':
                 after = text[end:]
 
                 if re.match(
-                    r"\s+(?:öğrenciyim|öğretmenim|mühendisim|doktorum|"
-                    r"iyiyim|hazırım|geldim|gittim|çalışıyorum)\b",
+                    r'\s+(?:öğrenciyim|öğretmenim|mühendisim|doktorum|'
+                    r'iyiyim|hazırım|geldim|gittim|çalışıyorum)\b',
                     after,
                     re.I,
                 ):
@@ -445,10 +419,10 @@ def detect_people(text, predictions, threshold=0.50):
         # Önce geçersiz aralıklar, ardından eşik altındaki
         # model tahminleri değerlendirme dışı bırakılır.
         if start >= end:
-            decision = "Reddedildi: isim içermeyen aralık / tanıtım sözcüğü"
+            decision = 'Reddedildi: isim içermeyen aralık / tanıtım sözcüğü'
 
         elif score < threshold:
-            decision = "Reddedildi: eşik altı"
+            decision = 'Reddedildi: eşik altı'
 
         else:
             # Eşik değerini geçen NER tahmini kişi tespiti
@@ -457,9 +431,9 @@ def detect_people(text, predictions, threshold=0.50):
                 Entity(
                     start,
                     end,
-                    "PERSON",
-                    "Türkçe NER",
-                    "Model tahmini; kullanıcı kontrolü gerekir",
+                    'PERSON',
+                    'Türkçe NER',
+                    'Model tahmini; kullanıcı kontrolü gerekir',
                     score,
                 )
             )
@@ -468,10 +442,8 @@ def detect_people(text, predictions, threshold=0.50):
         # denetim kayıtlarına eklenir.
         row.update(
             {
-                "İşlenen metin": (
-                    text[start:end] if start < end else ""
-                ),
-                "Karar": decision,
+                'İşlenen metin': (text[start:end] if start < end else ''),
+                'Karar': decision,
             }
         )
 
@@ -485,8 +457,7 @@ def detect_people(text, predictions, threshold=0.50):
     return found, audit
 
 
-def detect_entities(text, predictions=None, threshold=0.50,
-                    protective=True, selected=None):
+def detect_entities(text, predictions=None, threshold=0.50, protective=True, selected=None):
     """Uygulama ve değerlendirme için ortak hibrit tespit akışı."""
 
     # Kullanıcının seçtiği kişisel bilgi türleri belirlenir.
@@ -496,22 +467,19 @@ def detect_entities(text, predictions=None, threshold=0.50,
 
     # Kişi adı tespiti seçilmişse NER modelinin tahminleri gereklidir.
     # Boş tahmin listesi geçerli bir model sonucudur; None ise modelin çalışmadığını belirtir.
-    if "PERSON" in selected_labels and predictions is None:
-        raise ValueError("Kişi tespiti için model tahmini gerekli.")
+    if 'PERSON' in selected_labels and predictions is None:
+        raise ValueError('Kişi tespiti için model tahmini gerekli.')
 
     # Telefon, e-posta, TC ve IBAN gibi bilgiler mevcut
     # kural tabanlı tespit mekanizmasıyla aranır.
     # Kişi tespiti bu aşamada ayrı tutulur.
-    found = [
-        entity for entity in detect_rules(text, protective)
-        if entity.label != "PERSON"
-    ]
+    found = [entity for entity in detect_rules(text, protective) if entity.label != 'PERSON']
 
     audit = []
 
     # PERSON seçiliyse bağlam kuralları ve NER modelinin
     # tahminleri kullanılarak kişi tespitleri de eklenir.
-    if "PERSON" in selected_labels:
+    if 'PERSON' in selected_labels:
         people, audit = detect_people(text, predictions, threshold)
         found.extend(people)
 

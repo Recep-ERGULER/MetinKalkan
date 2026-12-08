@@ -12,8 +12,7 @@ from metinkalkan.detection.person_guard import detect_entities
 
 
 # Büyük yerel model normal test çalıştırmasına yük bindirmesin; açıkça etkinleştirilsin.
-@unittest.skipUnless(os.environ.get('METINKALKAN_TEST_NER') == '1',
-                     'Gerçek model testi isteğe bağlıdır.')
+@unittest.skipUnless(os.environ.get('METINKALKAN_TEST_NER') == '1', 'Gerçek model testi isteğe bağlıdır.')
 class RealModelTests(unittest.TestCase):
     # Ağırlıkları sınıf başına bir kez yükle; iki senaryo aynı yerel modeli paylaşsın.
     @classmethod
@@ -23,27 +22,28 @@ class RealModelTests(unittest.TestCase):
     def test_repeat_adverb_with_real_model(self):
         text = 'Ad Soyad: Ahmet Yılmaz.\nAhmet tekrar aradı.'
         entities, _ = detect_entities(text, predict(self.ner, text))
-        self.assertEqual(mask(text, entities),
-                         'Ad Soyad: [AD SOYAD].\n[AD SOYAD] tekrar aradı.')
+        self.assertEqual(mask(text, entities), 'Ad Soyad: [AD SOYAD].\n[AD SOYAD] tekrar aradı.')
 
     def test_long_text_keeps_predictions_at_both_ends(self):
         first = 'Ahmet Yılmaz'
         last = 'Mehmet Demir'
         text = first + ' ile görüştüm. ' + 'Toplantı yarın yapılacak. ' * 300
         text += last + ' ile görüştüm.'
-        tokens = self.ner.tokenizer(text, truncation=False,
-                                    add_special_tokens=False)['input_ids']
+        tokens = self.ner.tokenizer(text, truncation=False, add_special_tokens=False)['input_ids']
         # Örnek gerçekten birden fazla pencereyi aşmalı; kısa metin bu regresyonu yakalayamaz.
         self.assertGreater(len(tokens), 2 * self.ner.tokenizer.model_max_length)
         predictions = predict(self.ner, text)
         for name, start in ((first, 0), (last, text.rindex(last))):
             with self.subTest(name=name):
-                self.assertTrue(any(
-                    item['entity_group'] in ('PER', 'PERSON')
-                    and item['start'] <= start
-                    and item['end'] >= start + len(name)
-                    for item in predictions
-                ), 'Gerçek model metnin bu ucundaki adı kaçırdı.')
+                self.assertTrue(
+                    any(
+                        item['entity_group'] in ('PER', 'PERSON')
+                        and item['start'] <= start
+                        and item['end'] >= start + len(name)
+                        for item in predictions
+                    ),
+                    'Gerçek model metnin bu ucundaki adı kaçırdı.',
+                )
         entities, _ = detect_entities(text, predictions)
         output = mask(text, entities)
         self.assertTrue(output.startswith('[AD SOYAD] ile görüştüm.'))
@@ -52,11 +52,11 @@ class RealModelTests(unittest.TestCase):
 
 # Model yokken gösterilen yönerge, taşınan indirme betiğinin gerçek yolunu göstermeli.
 class MissingModelMessageTests(unittest.TestCase):
-    def test_missing_model_points_to_existing_download_script(self):
-        root = Path(__file__).resolve().parents[1]
-        with (tempfile.TemporaryDirectory() as directory,
-              patch('metinkalkan.detection.ner_model.MODEL_DIR', Path(directory))):
+    def test_missing_model_points_to_download_command(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch('metinkalkan.detection.ner_model.MODEL_DIR', Path(directory)),
+        ):
             with self.assertRaises(RuntimeError) as raised:
                 load_ner()
-        self.assertIn('scripts/model_indir.py', str(raised.exception))
-        self.assertTrue((root / 'scripts' / 'model_indir.py').is_file())
+        self.assertIn('metinkalkan-download-model', str(raised.exception))

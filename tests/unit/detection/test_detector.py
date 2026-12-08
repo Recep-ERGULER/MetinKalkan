@@ -1,9 +1,17 @@
-
 import unittest
 
 # Kişisel bilgi tespiti, doğrulama, maskeleme ve NER çıktılarının
 # işlenmesinde kullanılan fonksiyonları içe aktarır.
-from metinkalkan.detection.detector import Entity, detect_rules, from_ner, mask, resolve, valid_iban, valid_tc, numbered_person_labels
+from metinkalkan.detection.detector import (
+    Entity,
+    detect_rules,
+    from_ner,
+    mask,
+    numbered_person_labels,
+    resolve,
+    valid_iban,
+    valid_tc,
+)
 
 
 # Kural tabanlı kişisel bilgi tespit sisteminin doğruluğunu
@@ -34,9 +42,14 @@ class DetectorTests(unittest.TestCase):
 
     # Ad varyantları birleşirken kısa adlar ayrı kalmalı ve eski kişi numaraları korunmalıdır.
     def test_numbered_people_share_exact_names_not_short_names(self):
-        text = "Ahmet Yılmaz; ahmet  yılmaz; Ahmet; Selin Aydın; a@example.com"
-        values = [('Ahmet Yılmaz', 'PERSON'), ('ahmet  yılmaz', 'PERSON'),
-                  ('Ahmet', 'PERSON'), ('Selin Aydın', 'PERSON'), ('a@example.com', 'EMAIL')]
+        text = 'Ahmet Yılmaz; ahmet  yılmaz; Ahmet; Selin Aydın; a@example.com'
+        values = [
+            ('Ahmet Yılmaz', 'PERSON'),
+            ('ahmet  yılmaz', 'PERSON'),
+            ('Ahmet', 'PERSON'),
+            ('Selin Aydın', 'PERSON'),
+            ('a@example.com', 'EMAIL'),
+        ]
         entities = []
         cursor = 0
         for value, label in values:
@@ -44,13 +57,11 @@ class DetectorTests(unittest.TestCase):
             entities.append(Entity(start, start + len(value), label, 'test'))
             cursor = start + len(value)
         aliases = numbered_person_labels(text, entities)
-        self.assertEqual(mask(text, entities, aliases),
-                         '[KİŞİ_1]; [KİŞİ_1]; [KİŞİ_2]; [KİŞİ_3]; [E-POSTA]')
+        self.assertEqual(mask(text, entities, aliases), '[KİŞİ_1]; [KİŞİ_1]; [KİŞİ_2]; [KİŞİ_3]; [E-POSTA]')
         remaining = entities[2:]
         self.assertEqual(numbered_person_labels(text, remaining, aliases), aliases)
         self.assertIn('[KİŞİ_3]', mask(text, remaining, aliases))
         self.assertNotIn('KİŞİ_', mask(text, entities))
-
 
     def detect(self, text, protective=True):
         # Metindeki kişisel bilgileri kurallarla tespit eder.
@@ -80,20 +91,13 @@ class DetectorTests(unittest.TestCase):
         # yanlışlıkla telefon numarasına dahil edilmesini kontrol eder.
         # Harf-rakam karışıklıkları ve ardışık telefonlar da test edilir.
         for text, expected in [
-            ('Beni 0555 123 45 67 2026 yılında ara.',
-             'Beni [TELEFON] 2026 yılında ara.'),
-            ('Telefon: 0555 123 45 67 2026 yılında.',
-             'Telefon: [TELEFON] 2026 yılında.'),
-            ('Beni 0555 123 45 67, 2026 yılında ara.',
-             'Beni [TELEFON], 2026 yılında ara.'),
-            ('Tel: O555 123 45 6l 2026 yılında.',
-             'Tel: [TELEFON] 2026 yılında.'),
-            ('Telefon: 0555 123 456 2026 yılında.',
-             'Telefon: [TELEFON] 2026 yılında.'),
-            ('Tel: O555 123 456 2026 yılında.',
-             'Tel: [TELEFON] 2026 yılında.'),
-            ('Tel: 0555 123 45 67 0212 456 78 90',
-             'Tel: [TELEFON] [TELEFON]'),
+            ('Beni 0555 123 45 67 2026 yılında ara.', 'Beni [TELEFON] 2026 yılında ara.'),
+            ('Telefon: 0555 123 45 67 2026 yılında.', 'Telefon: [TELEFON] 2026 yılında.'),
+            ('Beni 0555 123 45 67, 2026 yılında ara.', 'Beni [TELEFON], 2026 yılında ara.'),
+            ('Tel: O555 123 45 6l 2026 yılında.', 'Tel: [TELEFON] 2026 yılında.'),
+            ('Telefon: 0555 123 456 2026 yılında.', 'Telefon: [TELEFON] 2026 yılında.'),
+            ('Tel: O555 123 456 2026 yılında.', 'Tel: [TELEFON] 2026 yılında.'),
+            ('Tel: 0555 123 45 67 0212 456 78 90', 'Tel: [TELEFON] [TELEFON]'),
         ]:
             with self.subTest(text=text):
                 self.assertEqual(mask(text, self.detect(text)), expected)
@@ -118,7 +122,9 @@ class DetectorTests(unittest.TestCase):
     def test_email_punctuation(self):
         # E-posta adresinden sonra gelen noktalama işaretlerinin
         # maskeleme aralığına dahil edilmediğini doğrular.
-        self.assertEqual(mask('Mail: a.b+demo@example.com.', self.detect('Mail: a.b+demo@example.com.')), 'Mail: [E-POSTA].')
+        self.assertEqual(
+            mask('Mail: a.b+demo@example.com.', self.detect('Mail: a.b+demo@example.com.')), 'Mail: [E-POSTA].'
+        )
 
     def test_email_contains_phone(self):
         # E-posta adresinin kullanıcı adında telefon numarasına
@@ -142,8 +148,8 @@ class DetectorTests(unittest.TestCase):
         # geçerli bir test numarası oluşturulur.
         base = '123456789'
         nums = list(map(int, base))
-        d10 = (7*sum(nums[::2])-sum(nums[1::2]))%10
-        tc = base + str(d10) + str((sum(nums)+d10)%10)
+        d10 = (7 * sum(nums[::2]) - sum(nums[1::2])) % 10
+        tc = base + str(d10) + str((sum(nums) + d10) % 10)
 
         # Oluşturulan test numarasının sıkı doğrulama modunda
         # geçerli T.C. kimlik adayı olarak algılanması beklenir.
@@ -154,8 +160,8 @@ class DetectorTests(unittest.TestCase):
         # IBAN doğrulama algoritmasına uygun kontrol basamakları
         # hesaplanarak test amacıyla bir IBAN değeri oluşturulur.
         bban = '0000000000000000000000'
-        check = 98-int(bban+'292700')%97
-        value = 'TR'+f'{check:02}'+bban
+        check = 98 - int(bban + '292700') % 97
+        value = 'TR' + f'{check:02}' + bban
 
         # Matematiksel doğrulamadan geçen IBAN'ın tespit edilerek
         # doğru etiketle maskelenmesini kontrol eder.
@@ -175,20 +181,17 @@ class DetectorTests(unittest.TestCase):
 
     def test_tc_followed_by_another_number(self):
         for value in ('12345678901', '123 456 789 01', '234 567 890 12'):
-            for suffix in ('2026 yılında kaydedildi.', '1500 TL ödendi.',
-                           '0555 123 45 67'):
+            for suffix in ('2026 yılında kaydedildi.', '1500 TL ödendi.', '0555 123 45 67'):
                 text = f'TC: {value} {suffix}'
                 expected_tail = '[TELEFON]' if suffix.startswith('0555') else suffix
                 with self.subTest(text=text):
-                    self.assertEqual(mask(text, self.detect(text)),
-                                     f'TC: [TC KİMLİK] {expected_tail}')
+                    self.assertEqual(mask(text, self.detect(text)), f'TC: [TC KİMLİK] {expected_tail}')
 
         valid = '12345678950'
         self.assertTrue(valid_tc(valid))
         for prefix in ('TC: ', ''):
             text = f'{prefix}{valid} 2026 yılında.'
-            self.assertEqual(mask(text, self.detect(text, False)),
-                             f'{prefix}[TC KİMLİK] 2026 yılında.')
+            self.assertEqual(mask(text, self.detect(text, False)), f'{prefix}[TC KİMLİK] 2026 yılında.')
         text = 'TC: 12345678901 2026 yılında.'
         self.assertEqual(mask(text, self.detect(text, False)), text)
 
@@ -196,14 +199,13 @@ class DetectorTests(unittest.TestCase):
         bban = '0' * 22
         valid = 'TR' + f'{98 - int(bban + "292700") % 97:02}' + bban
         for value, protective in ((valid, False), ('TR' + '0' * 24, True)):
-            for formatted in (value, ' '.join(value[i:i+4] for i in range(0, len(value), 4))):
+            for formatted in (value, ' '.join(value[i : i + 4] for i in range(0, len(value), 4))):
                 for prefix in ('', 'IBAN: '):
                     for suffix in ('2026 yılında.', '1500 TL.', '0555 123 45 67'):
                         text = f'{prefix}{formatted} {suffix}'
                         tail = '[TELEFON]' if suffix.startswith('0555') else suffix
                         with self.subTest(text=text, protective=protective):
-                            self.assertEqual(mask(text, self.detect(text, protective)),
-                                             f'{prefix}[IBAN] {tail}')
+                            self.assertEqual(mask(text, self.detect(text, protective)), f'{prefix}[IBAN] {tail}')
 
     def test_number_boundaries_preserve_existing_candidates(self):
         for text, expected in (
@@ -231,29 +233,34 @@ class DetectorTests(unittest.TestCase):
         # Birbiriyle örtüşen farklı türdeki kişisel bilgi
         # aralıklarının tek bir maskeleme alanında birleştirilmesini kontrol eder.
         # Böylece çakışma nedeniyle metin parçasının açıkta kalması önlenir.
-        self.assertEqual(mask('abcdefghij', [Entity(0,6,'EMAIL','test'), Entity(4,10,'PERSON','test')]), '[E-POSTA]')
+        self.assertEqual(
+            mask('abcdefghij', [Entity(0, 6, 'EMAIL', 'test'), Entity(4, 10, 'PERSON', 'test')]), '[E-POSTA]'
+        )
 
     def test_selection(self):
         # Kullanıcının yalnızca belirli kişisel bilgi türlerini
         # maskelemek istemesi durumunda seçili etiketin uygulanmasını doğrular.
-        text='a@example.com 05551234567'
-        self.assertEqual(mask(text, resolve(detect_rules(text),len(text),['EMAIL'])), '[E-POSTA] 05551234567')
+        text = 'a@example.com 05551234567'
+        self.assertEqual(mask(text, resolve(detect_rules(text), len(text), ['EMAIL'])), '[E-POSTA] 05551234567')
 
     def test_model_adapter_suffix(self):
         # NER modelinin kişi adıyla birlikte Türkçe ekini de
         # işaretlemesi durumunda ekin maskeleme dışında kalmasını test eder.
-        text="Ahmet Yılmaz'a iletin."
-        found=from_ner(text,[{'entity_group':'PER','start':0,'end':14,'score':0.99}])
-        self.assertEqual(mask(text,found), "[AD SOYAD]'a iletin.")
+        text = "Ahmet Yılmaz'a iletin."
+        found = from_ner(text, [{'entity_group': 'PER', 'start': 0, 'end': 14, 'score': 0.99}])
+        self.assertEqual(mask(text, found), "[AD SOYAD]'a iletin.")
 
     def test_model_threshold_and_org(self):
         # Güven eşiğinin altında kalan kişi adı tahminlerinin
         # ve PERSON dışında etiketlenen kurum tahminlerinin
         # kişi adı olarak kabul edilmediğini doğrular.
-        pred=[{'entity_group':'PER','start':0,'end':5,'score':0.2},{'entity_group':'ORG','start':0,'end':5,'score':0.99}]
-        self.assertEqual(from_ner('Deniz',pred),[])
+        pred = [
+            {'entity_group': 'PER', 'start': 0, 'end': 5, 'score': 0.2},
+            {'entity_group': 'ORG', 'start': 0, 'end': 5, 'score': 0.99},
+        ]
+        self.assertEqual(from_ner('Deniz', pred), [])
 
 
 # Bu dosya doğrudan çalıştırıldığında bütün birim testlerini başlatır.
-if __name__=='__main__':
+if __name__ == '__main__':
     unittest.main()
