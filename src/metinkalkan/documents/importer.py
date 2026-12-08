@@ -142,7 +142,7 @@ def extract_document(filename, data, encoding='utf-8-sig'):
         raise
     except ImportError as error:
         raise ValueError(
-            'Belge okuyucu eksik. requirements.txt bağımlılıklarını kurup uygulamayı yeniden başlatın.'
+            'Belge okuyucu eksik. `pip install -e .` ile bağımlılıkları kurup uygulamayı yeniden başlatın.'
         ) from error
     except Exception as error:
         raise ValueError('Belge okunamadı. Dosya bozuk veya biçimi desteklenmiyor olabilir.') from error

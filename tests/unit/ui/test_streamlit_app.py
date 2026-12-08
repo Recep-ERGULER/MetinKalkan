@@ -1,5 +1,5 @@
 """
-Bu modül, Streamlit uygulamasının (app.py) kullanıcı arayüzü ve temel iş mantığını
+Bu modül, Streamlit uygulamasının (ui/streamlit_app.py) kullanıcı arayüzü ve temel iş mantığını
 otomatize edilmiş bir şekilde test etmek için yazılmıştır. Streamlit'in AppTest
 altyapısı kullanılarak uçtan uca (E2E) benzeri testler gerçekleştirilmektedir.
 """
@@ -11,7 +11,7 @@ from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 
 # Projenin kök dizinini dinamik olarak belirler. Bu sayede testler farklı
-# çalışma dizinlerinden çalıştırıldığında da 'src/metinkalkan/app.py' dosyasını doğru bulur.
+# çalışma dizinlerinden çalıştırıldığında da 'src/metinkalkan/ui/streamlit_app.py' dosyasını doğru bulur.
 ROOT = Path(__file__).resolve().parents[3]
 
 
