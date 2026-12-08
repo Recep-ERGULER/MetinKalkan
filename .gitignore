@@ -36,15 +36,31 @@ dist/
 # Yerel model ağırlıkları, veri setleri ve üretilen raporlar
 # Bu klasörler kurulum ve değerlendirme sırasında yerel olarak kullanılır.
 /models/
-/data/
+/data/*
+# Elle yazılmış zorluk setleri sürümlenir; üretilen veri yerel kalır.
+!/data/zorluk_*.jsonl
 /reports/
+/logs/
+
+# Yerel yedekler (sürüm geçmişi git'te tutulur, yedek kopyalar depoya girmez)
+# Her düzeydeki yedek klasörleri ve dosyaları (örn. data/yedek_2026-12-08/).
+yedek*/
+_yedek*/
+*_yedek*
+*.bak
+*.backup
+*.orig
+*.bundle
 
 # Günlükler ve geçici dosyalar
 *.log
 *.tmp
 *.temp
+_gecici/
 
-# Editörlerin geçici dosyaları
+# Editör ve IDE dosyaları
+.vscode/
+.idea/
 *.swp
 *.swo
 *~
@@ -54,3 +70,4 @@ dist/
 ._*
 Thumbs.db
 Desktop.ini
+desktop.ini

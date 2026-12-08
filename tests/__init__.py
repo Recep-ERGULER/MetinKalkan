@@ -1,0 +1,1 @@
+"""MetinKalkan test paketi."""
