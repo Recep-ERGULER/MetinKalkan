@@ -275,10 +275,14 @@ IBAN_PRE = re.compile(
 # Bu bağlamlarda sayıyı sırf telefon/kimlik biçimine
 # benzediği için maskeleme.
 NON_PII_PRE = re.compile(
-    r'\b(?:başvuru|sipariş|ürün(?:\s+seri)?'
-    r'|seri|kayıt|dosya|takip|referans|fatura)'
+    r'\b(?:(?:başvuru|sipariş|ürün(?:\s+seri)?'
+    r'|seri|kayıt|dosya|takip|referans|fatura'
+    r'|m[üu][şs]teri|abone|poli[çc]e|s[öo]zle[şs]me'
+    r'|sicil|protokol|aday|[öo][ğg]renci|hasta)'
     r'\s*(?:numara(?:m|mız|nız|sı)?'
     r'|no(?:su)?|kod(?:um|umuz|unuz|u)?)'
+    # Barkod, ardında "no" olmadan da kayıt numarası bağlamıdır.
+    r'|barkod(?:um|umuz|unuz|u)?)'
     r'\s*[:=/\-]?\s*$',
     re.I,
 )

@@ -138,6 +138,31 @@ class DetectorTests(unittest.TestCase):
         self.assertEqual([e.label for e in self.detect('T.C. kimlik numaram: 12345678901')], ['TC'])
         self.assertEqual(self.detect('Sipariş numaram: 12345678901'), [])
 
+    def test_record_numbers_are_not_phone_or_tc(self):
+        # Kayıt/müşteri numaraları telefon veya kimlik biçimine benzese de
+        # bağlamları kişisel bilgi olmadığını gösterir. Değerler kurmacadır.
+        for text in [
+            'Müşteri no: 5123456789',
+            'MÜŞTERİ NO: 5123456789',
+            'Müşteri numaranız 10000000146 olarak tanımlandı.',
+            'Abone numarası 5123456789 olarak güncellendi.',
+            'Poliçe no: 10000000146',
+            'Sözleşme numarası: 5123456789',
+            'Barkod: 5123456789',
+            'Ürün barkodu 10000000146',
+            'Sicil no 5123456789',
+            'Hasta protokol no: 5123456789',
+            'Sınav aday numarası: 5123456789',
+            'Öğrenci no: 10000000146',
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(self.detect(text), [])
+
+        # Telefon ve kimlik bağlamları etkilenmemelidir.
+        self.assertEqual([e.label for e in self.detect('Telefon: 5123456789')], ['PHONE'])
+        self.assertEqual([e.label for e in self.detect('Hasta yakını telefonu: 0532 123 45 67')], ['PHONE'])
+        self.assertEqual([e.label for e in self.detect('T.C. kimlik no: 10000000146')], ['TC'])
+
     def test_tc_strict(self):
         # Matematiksel doğrulama koşullarını sağlamayan
         # T.C. kimlik numarası adaylarının reddedildiğini doğrular.
