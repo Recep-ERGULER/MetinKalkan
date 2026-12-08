@@ -1,4 +1,4 @@
-# MetinKalkan 
+# MetinKalkan
 
 **Türkçe Metinlerde Hibrit Doğal Dil İşleme Yöntemleriyle Kişisel Bilgi Tespiti ve Maskeleme**
 
