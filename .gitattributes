@@ -1,0 +1,13 @@
+# Satır sonlarını depoda LF olarak sabitle; Windows ve Linux arasında
+# gereksiz "tüm satırlar değişti" farklarını önler.
+* text=auto eol=lf
+
+# Windows toplu iş dosyaları CRLF ister.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# İkili dosyalar
+*.safetensors binary
+*.pdf binary
+*.docx binary
+*.png binary

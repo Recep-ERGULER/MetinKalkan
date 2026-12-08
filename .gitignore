@@ -40,15 +40,19 @@ dist/
 /reports/
 /logs/
 
-# Yeniden yapılandırma öncesi alınan yerel yedekler
+# Yerel yedekler (yedekler git geçmişinde tutulur)
 /_yedek_*/
+*.bak
+*.bundle
 
 # Günlükler ve geçici dosyalar
 *.log
 *.tmp
 *.temp
 
-# Editörlerin geçici dosyaları
+# Editör ve IDE dosyaları
+.vscode/
+.idea/
 *.swp
 *.swo
 *~
