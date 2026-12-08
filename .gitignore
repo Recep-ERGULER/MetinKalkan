@@ -42,15 +42,21 @@ dist/
 /reports/
 /logs/
 
-# Yerel yedekler (yedekler git geçmişinde tutulur)
-/_yedek_*/
+# Yerel yedekler (sürüm geçmişi git'te tutulur, yedek kopyalar depoya girmez)
+# Her düzeydeki yedek klasörleri ve dosyaları (örn. data/yedek_2026-12-08/).
+yedek*/
+_yedek*/
+*_yedek*
 *.bak
+*.backup
+*.orig
 *.bundle
 
 # Günlükler ve geçici dosyalar
 *.log
 *.tmp
 *.temp
+_gecici/
 
 # Editör ve IDE dosyaları
 .vscode/
@@ -64,3 +70,4 @@ dist/
 ._*
 Thumbs.db
 Desktop.ini
+desktop.ini
